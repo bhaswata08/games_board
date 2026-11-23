@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#121026">
+  <title>You Laugh You're Out</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-container">
+
+    <!-- Top Scoreboard (Visible during active game screens) -->
+    <header id="scoreboard" class="scoreboard hidden">
+      <div class="score-card player-card" id="score-p1">
+        <div class="player-header">
+          <span class="player-name" id="score-name-p1">Player 1</span>
+        </div>
+        <div class="token-row" id="tokens-p1"></div>
+        <div class="card-footer">
+          <div class="token-count"><span id="count-p1">5</span> <span id="unit-p1">tokens</span></div>
+          <span class="joker-badge" id="badge-p1">🎭 JOKER</span>
+        </div>
+      </div>
+
+      <div class="vs-badge">VS</div>
+
+      <div class="score-card player-card" id="score-p2">
+        <div class="player-header">
+          <span class="player-name" id="score-name-p2">Player 2</span>
+        </div>
+        <div class="token-row" id="tokens-p2"></div>
+        <div class="card-footer">
+          <div class="token-count"><span id="count-p2">5</span> <span id="unit-p2">tokens</span></div>
+          <span class="joker-badge" id="badge-p2">🎭 JOKER</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SCREEN 0: HOME -->
+    <section id="screen-home" class="screen active">
+      <div class="hero">
+        <div class="hero-icon-bounce">🎭</div>
+        <h1 class="game-title">YOU LAUGH<br><span class="highlight">YOU'RE OUT!</span></h1>
+        <p class="tagline">The 2-player battle of straight faces &amp; ridiculous dares</p>
+      </div>
+
+      <div class="home-actions">
+        <button id="btn-resume-game" class="btn btn-accent btn-large hidden">Resume Saved Game ↩️</button>
+        <button id="btn-home-play" class="btn btn-primary btn-large">Play 🚀</button>
+        <button id="btn-home-settings" class="btn btn-secondary btn-large">⚙️ Settings</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 1: SETUP -->
+    <section id="screen-setup" class="screen">
+      <div class="screen-top-bar">
+        <button id="btn-setup-back" class="nav-back-btn" aria-label="Back to Home">← Home</button>
+        <button id="btn-setup-settings" class="nav-gear-btn" aria-label="Settings">⚙️</button>
+      </div>
+
+      <div class="hero hero-compact">
+        <div class="hero-icon-bounce">🎭</div>
+        <h1 class="game-title">PLAYER SETUP</h1>
+        <p class="tagline">Enter names and choose the first Joker</p>
+      </div>
+
+      <div class="setup-card">
+        <div class="input-group">
+          <label for="input-p1">Player 1 Name</label>
+          <input type="text" id="input-p1" maxlength="16" value="Player 1" spellcheck="false" autocomplete="off">
+        </div>
+
+        <div class="input-group">
+          <label for="input-p2">Player 2 Name</label>
+          <input type="text" id="input-p2" maxlength="16" value="Player 2" spellcheck="false" autocomplete="off">
+        </div>
+
+        <div class="joker-select-group">
+          <div class="label-heading">Who starts as the Joker?</div>
+          <p class="sublabel">The funniest person draws first!</p>
+          <div class="pill-selector">
+            <button type="button" class="pill-btn selected" id="pick-joker-p1">Player 1</button>
+            <button type="button" class="pill-btn" id="pick-joker-p2">Player 2</button>
+          </div>
+        </div>
+
+        <div class="rules-summary">
+          <div class="rule-item">🪙 Each player starts with <strong id="rule-token-count">3 Laugh Tokens</strong></div>
+          <div class="rule-item">⏱️ The Joker gets <strong id="rule-timer-duration">30 seconds</strong> to perform a dare</div>
+          <div class="rule-item">😂 If the other player laughs, Joker <strong>steals 1 token</strong></div>
+          <div class="rule-item">🏆 First player to lose all tokens loses!</div>
+        </div>
+      </div>
+
+      <div class="bottom-actions">
+        <button id="btn-start-game" class="btn btn-primary btn-large">Start Game 🚀</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: HANDOFF (Take phone, don't let other see) -->
+    <section id="screen-handoff" class="screen">
+      <div class="screen-top-bar">
+        <div class="nav-spacer"></div>
+        <div class="round-indicator" id="round-indicator-handoff">ROUND 1</div>
+        <button id="btn-handoff-settings" class="nav-gear-btn" aria-label="Settings">⚙️</button>
+      </div>
+
+      <div class="handoff-card">
+        <div class="secret-shield">🤫</div>
+        <div class="joker-banner">CURRENT JOKER</div>
+        <h2 class="prompt-player-name" id="handoff-joker-name">Player 1</h2>
+        <p class="handoff-instruction">
+          Take the phone!<br>
+          Don't let <span class="highlight-alt" id="handoff-target-name">Player 2</span> see the screen.
+        </p>
+      </div>
+
+      <div class="bottom-actions">
+        <button id="btn-show-dare" class="btn btn-primary btn-large">Show My Dare 👁️</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: DARE REVEAL -->
+    <section id="screen-dare" class="screen">
+      <div class="dare-header">
+        <span class="category-chip" id="dare-category">🏃 Movement</span>
+        <span class="deck-count-chip" id="deck-count">>150 remaining in deck<nbsp;</span>
+      </div>
+
+      <div class="dare-card">
+        <div class="dare-label">YOUR SECRET DARE:</div>
+        <div class="dare-text" id="dare-text">
+          Sell the other player a single sock like it's a $2,000,000 luxury sports car.
+        </div>
+        <div class="dare-tip" id="dare-tip">
+          🎯 Goal: Make <strong id="dare-target-name">Player 2</strong> laugh within <strong id="dare-timer-goal">30 seconds</strong>!
+        </div>
+      </div>
+
+      <div class="bottom-actions">
+        <button id="btn-start-timer" class="btn btn-accent btn-large">Start 30s ⏱️</button>
+        <button id="btn-skip-dare" class="btn btn-secondary btn-skip">Skip this dare (1 left)</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: COUNTDOWN TIMER -->
+    <section id="screen-timer" class="screen">
+      <div class="timer-container">
+        <div class="timer-ring-wrapper">
+          <svg class="timer-svg" viewBox="0 0 120 120">
+            <circle class="timer-bg" cx="60" cy="60" r="54"></circle>
+            <circle class="timer-progress" id="timer-progress" cx="60" cy="60" r="54"></circle>
+          </svg>
+          <div class="timer-display" id="timer-seconds">30</div>
+        </div>
+        <div class="timer-status" id="timer-status">ACT NOW! MAKE THEM LAUGH!</div>
+      </div>
+
+      <div class="timer-dare-reminder">
+        <div class="reminder-label">YOUR DARE:</div>
+        <div class="reminder-text" id="timer-dare-text">Dare goes here...</div>
+      </div>
+
+      <div class="bottom-actions">
+        <button id="btn-done-early" class="btn btn-secondary btn-large">Done Early 👍</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: LAUGH QUESTION -->
+    <section id="screen-question" class="screen">
+      <div class="question-header">
+        <div class="question-icon">⏱️ Time's Up!</div>
+        <h2 class="question-title">
+          <span class="highlight" id="question-target-name">Player 2</span>, did you laugh?
+        </h2>
+        <p class="question-subtitle">Joker, hand the phone over. No peeking at the answer!</p>
+      </div>
+
+      <div class="choice-container">
+        <button id="btn-answer-yes" class="choice-btn choice-yes">
+          <div class="choice-emoji">😂</div>
+          <div class="choice-text">
+            <strong>Yes, I laughed</strong>
+            <span>Joker takes 1 token</span>
+          </div>
+        </button>
+
+        <button id="btn-answer-no" class="choice-btn choice-no">
+          <div class="choice-emoji">😐</div>
+          <div class="choice-text">
+            <strong>No, straight face</strong>
+            <span>No tokens transferred</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 6: ROUND RESULT / TOKEN TRANSFER -->
+    <section id="screen-result" class="screen">
+      <div class="result-card" id="result-card">
+        <div class="result-icon" id="result-icon">😂</div>
+        <h2 class="result-headline" id="result-headline">THEY LAUGHED!</h2>
+        <div class="token-transfer-animation" id="transfer-anim">
+          <div class="transfer-from" id="transfer-from">
+            <span id="transfer-from-name">Player 2</span>
+            <div class="token-coin minus">-1 🪙</div>
+          </div>
+          <div class="transfer-arrow">➔</div>
+          <div class="transfer-to" id="transfer-to">
+            <span id="transfer-to-name">Player 1</span>
+            <div class="token-coin plus">+1 🪙</div>
+          </div>
+        </div>
+        <p class="result-desc" id="result-desc">Player 1 steals 1 Laugh Token from Player 2!</p>
+      </div>
+
+      <div class="bottom-actions">
+        <button id="btn-next-round" class="btn btn-primary btn-large">Next Round 🎭</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 7: WIN SCREEN -->
+    <section id="screen-win" class="screen">
+      <div class="win-card">
+        <div class="trophy-bounce">🏆</div>
+        <div class="win-tag">GAME OVER</div>
+        <h1 class="winner-title"><span id="winner-name">Player 1</span> WINS!</h1>
+        <p class="win-subtitle" id="win-reason">Player 2 ran out of Laugh Tokens!</p>
+
+        <div class="final-score-box">
+          <div class="final-player winner" id="final-p1">
+            <div class="final-name" id="final-name-p1">Player 1</div>
+            <div class="final-tokens" id="final-tokens-p1">10 🪙</div>
+          </div>
+          <div class="final-divider">vs</div>
+          <div class="final-player loser" id="final-p2">
+            <div class="final-name" id="final-name-p2">Player 2</div>
+            <div class="final-tokens" id="final-tokens-p2">0 🪙</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-actions vertical">
+        <button id="btn-play-again" class="btn btn-primary btn-large">Play Again (Same Names) 🔄</button>
+        <button id="btn-new-game" class="btn btn-secondary btn-large">New Players 👥</button>
+        <button id="btn-win-home" class="btn btn-secondary btn-large">Home 🏠</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 8: SETTINGS -->
+    <section id="screen-settings" class="screen">
+      <div class="screen-top-bar">
+        <button id="btn-settings-back" class="nav-back-btn" aria-label="Back">← Back</button>
+        <h2 class="nav-title">⚙️ Settings</h2>
+        <div class="nav-spacer"></div>
+      </div>
+
+      <div class="settings-card">
+        <!-- Round timer -->
+        <div class="setting-item">
+          <div class="setting-header">
+            <label for="setting-timer" class="setting-label">Round Timer</label>
+            <span id="setting-timer-val" class="setting-badge">30 s</span>
+          </div>
+          <div class="slider-wrapper">
+            <input type="range" id="setting-timer" min="15" max="180" step="5" value="30" class="styled-slider">
+          </div>
+          <div class="slider-marks">
+            <span>15s</span>
+            <span>3:00</span>
+          </div>
+        </div>
+
+        <!-- Starting tokens -->
+        <div class="setting-item">
+          <div class="setting-header">
+            <label for="setting-tokens" class="setting-label">Starting Tokens</label>
+            <span id="setting-tokens-val" class="setting-badge">3</span>
+          </div>
+          <div class="slider-wrapper">
+            <input type="range" id="setting-tokens" min="1" max="10" step="1" value="3" class="styled-slider">
+          </div>
+          <div class="slider-marks">
+            <span>1</span>
+            <span>10</span>
+          </div>
+          <p class="setting-hint">Applies to the next new game.</p>
+        </div>
+
+        <!-- Vibration -->
+        <div class="setting-item setting-toggle-row">
+          <div class="setting-label-group">
+            <span class="setting-label">Vibration 📳</span>
+            <span class="setting-sublabel">5s warning &amp; time's up vibrations</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="setting-vibration" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <!-- Sound -->
+        <div class="setting-item setting-toggle-row">
+          <div class="setting-label-group">
+            <span class="setting-label">Sound 🔊</span>
+            <span class="setting-sublabel">Countdown ticking &amp; time's up chime</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="setting-sound" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <!-- Dare categories -->
+        <div class="setting-item">
+          <div class="setting-header">
+            <span class="setting-label">Dare Categories</span>
+          </div>
+          <p class="setting-sublabel">At least one category must stay active</p>
+          <div class="categories-list" id="categories-container">
+            <div class="category-row">
+              <span class="category-name">🏃 Movement</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="cat-Movement" data-category="Movement" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="category-row">
+              <span class="category-name">🐱 Animals</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="cat-Animals" data-category="Animals" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="category-row">
+              <span class="category-name">🤝 Interaction</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="cat-Interaction" data-category="Interaction" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="category-row">
+              <span class="category-name">🗣️ Vocal</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="cat-Vocal" data-category="Vocal" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="category-row">
+              <span class="category-name">🎬 Scenarios</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="cat-Scenarios" data-category="Scenarios" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="category-row">
+              <span class="category-name">🤪 Facial</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="cat-Facial" data-category="Facial" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+          <p id="category-hint" class="setting-hint-warning hidden">⚠️ At least one category must stay active.</p>
+        </div>
+
+        <!-- Skips per player -->
+        <div class="setting-item">
+          <div class="setting-header">
+            <span class="setting-label">Skips per Player</span>
+          </div>
+          <div class="pill-selector skips-selector" id="skips-selector">
+            <button type="button" class="pill-btn" id="setting-skips-0" data-skips="0">0</button>
+            <button type="button" class="pill-btn selected" id="setting-skips-1" data-skips="1">1</button>
+            <button type="button" class="pill-btn" id="setting-skips-2" data-skips="2">2</button>
+            <button type="button" class="pill-btn" id="setting-skips-3" data-skips="3">3</button>
+          </div>
+          <p class="setting-hint">Applies to the next new game.</p>
+        </div>
+
+        <!-- Reset dare deck -->
+        <div class="setting-item setting-deck-reset">
+          <button type="button" id="btn-reset-deck" class="btn btn-secondary btn-full">Reset Dare Deck 🔄</button>
+          <p id="reset-deck-feedback" class="setting-hint hidden"></p>
+        </div>
+        <p class="settings-footnote">Starting tokens and skips apply to the next new game. Timer, sound, vibration and categories apply from the next round.</p>
+      </div>
+    </section>
+
+    <!-- Modal: Back button confirm quit -->
+    <div id="modal-quit" class="modal-backdrop hidden">
+      <div class="modal-dialog">
+        <div class="modal-icon">⚠️</div>
+        <h3>Quit Current Game?</h3>
+        <p>Your current game progress will be lost and you will return to the home screen.</p>
+        <div class="modal-actions">
+          <button id="btn-modal-cancel" class="btn btn-secondary">Keep Playing</button>
+          <button id="btn-modal-confirm" class="btn btn-danger">Quit to Home</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="dares.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

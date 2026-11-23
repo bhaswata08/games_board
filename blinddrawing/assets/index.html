@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#FFD23F">
+  <title>Blind Drawing</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-root">
+
+    <!-- Screen 1: Home -->
+    <section id="screen-home" class="screen active">
+      <div class="home-container">
+        <div class="brand-hero">
+          <div class="hero-doodle-wrapper">
+            <div class="hero-icon">🖍️🙈</div>
+            <div class="hero-stars">✨ ✦ ✨</div>
+          </div>
+          <h1 class="game-logo">BLIND<br><span class="highlight-crayon">DRAWING</span></h1>
+          <p class="tagline">Close your eyes. Grab a crayon.<br>Hope for the best!</p>
+          <div class="hero-badges">
+            <span class="badge-pill">👥 2–12 Players</span>
+            <span class="badge-pill">📝 Real Paper</span>
+            <span class="badge-pill">🎉 100% Offline</span>
+          </div>
+        </div>
+
+        <div class="home-actions">
+          <button type="button" id="btn-home-play" class="btn btn-primary btn-chunky pulse-anim">
+            <span class="btn-icon">🎨</span> LET'S PLAY!
+          </button>
+          <button type="button" id="btn-home-rules" class="btn btn-secondary btn-chunky">
+            <span class="btn-icon">📖</span> How to Play
+          </button>
+          <button type="button" id="btn-home-settings" class="btn btn-secondary btn-chunky">
+            <span class="btn-icon">⚙️</span> Settings
+          </button>
+        </div>
+
+        <div class="home-footer">
+          <span>Pass-and-play party game</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 2: Setup -->
+    <section id="screen-setup" class="screen">
+      <header class="app-header">
+        <button type="button" id="btn-setup-back" class="btn-icon-header" aria-label="Back">⬅️</button>
+        <h2 class="header-title">Game Setup</h2>
+        <button type="button" id="btn-setup-settings" class="btn-icon-header" aria-label="Settings">⚙️</button>
+      </header>
+
+      <div class="screen-scrollable">
+        <!-- Settings summary -->
+        <button type="button" id="setup-summary" class="setup-summary" aria-label="Open settings">
+          <span id="setup-summary-text"></span><span class="setup-summary-change">Change</span>
+        </button>
+
+        <!-- Players Section -->
+        <div class="sketch-card setup-section">
+          <div class="section-header">
+            <h3>👥 Players (<span id="player-count">4</span>/12)</h3>
+            <span class="section-hint">At least 2 players</span>
+          </div>
+
+          <form id="form-add-player" class="player-input-row" onsubmit="return false;">
+            <input type="text" id="input-player-name" class="sketch-input" placeholder="Enter player name" maxlength="15" autocomplete="off" autocorrect="off" spellcheck="false">
+            <button type="submit" id="btn-add-player" class="btn btn-sm btn-accent">Add ➕</button>
+          </form>
+
+          <div id="player-chips" class="chips-container">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Prompt Packs Section -->
+        <div class="sketch-card setup-section">
+          <div class="section-header">
+            <h3>📦 Prompt Packs</h3>
+            <span class="section-hint">Toggle what you like</span>
+          </div>
+
+          <div id="packs-container" class="packs-grid">
+            <!-- Populated via JS from BD_DATA.packs -->
+          </div>
+
+        </div>
+
+        <!-- Difficulty Section -->
+        <div class="sketch-card setup-section">
+          <div class="section-header">
+            <h3>🎯 Difficulty</h3>
+          </div>
+          <div class="segmented-control" id="diff-segmented">
+            <button type="button" class="segment-btn active" data-diff="mixed">Mixed</button>
+            <button type="button" class="segment-btn" data-diff="easy">Easy</button>
+            <button type="button" class="segment-btn" data-diff="medium">Medium</button>
+            <button type="button" class="segment-btn" data-diff="hard">Hard</button>
+          </div>
+        </div>
+
+        <!-- Rounds Count Section -->
+        <div class="sketch-card setup-section">
+          <div class="section-header">
+            <h3>🔄 Rounds</h3>
+            <span class="section-hint">Each player draws once per round</span>
+          </div>
+          <div class="segmented-control" id="rounds-segmented">
+            <button type="button" class="segment-btn" data-rounds="1">1</button>
+            <button type="button" class="segment-btn" data-rounds="2">2</button>
+            <button type="button" class="segment-btn active" data-rounds="3">3</button>
+            <button type="button" class="segment-btn" data-rounds="5">5</button>
+          </div>
+        </div>
+
+        <!-- Bottom Spacing for Fixed Start Button -->
+        <div class="bottom-spacer"></div>
+      </div>
+
+      <!-- Sticky Start Button -->
+      <div class="bottom-bar">
+        <button type="button" id="btn-start-game" class="btn btn-primary btn-block btn-chunky">
+          START GAME 🚀
+        </button>
+      </div>
+    </section>
+
+    <!-- Screen: Settings -->
+    <section id="screen-settings" class="screen">
+      <header class="app-header">
+        <button type="button" id="btn-settings-back" class="btn-icon-header" aria-label="Back">⬅️</button>
+        <h2 class="header-title">⚙️ Settings</h2>
+        <div class="header-spacer"></div>
+      </header>
+
+      <div id="settings-scroll" class="screen-scrollable settings-scroll">
+        <div id="settings-list">
+          <!-- Populated via JS -->
+        </div>
+        <div class="bottom-spacer"></div>
+      </div>
+    </section>
+
+    <!-- Screen 3: Pass Screen -->
+    <section id="screen-pass" class="screen">
+      <div class="pass-container">
+        <div class="pass-top-bar">
+          <div class="game-meta-badge" id="pass-meta">Round 1/3 • Turn 1/4</div>
+          <button type="button" id="btn-pass-scores" class="btn btn-sm btn-sketch pass-scores-btn">📊 Scores</button>
+        </div>
+
+        <div class="pass-card sketch-card">
+          <div class="pass-arrow-icon">📱 ➡️ 🤫</div>
+          <h2 class="pass-subheading">Pass the phone to</h2>
+          <div class="pass-drawer-name" id="pass-drawer-name">Alex</div>
+          <div class="pass-alert-box">
+            <span class="alert-icon">👀🚫</span>
+            <div class="alert-text">Everyone else, look away! Don't peek!</div>
+          </div>
+          <div class="pass-checklist">
+            <div>📄 Grab your paper</div>
+            <div>🖍️ Pick your crayon</div>
+            <div>🤫 Keep it a secret</div>
+          </div>
+        </div>
+
+        <button type="button" id="btn-pass-ready" class="btn btn-accent btn-chunky btn-block pulse-anim">
+          Ready, let's roll! 🎲
+        </button>
+      </div>
+    </section>
+
+    <!-- Screen 4: Challenge Roll -->
+    <section id="screen-challenge" class="screen">
+      <div class="challenge-container">
+        <div class="challenge-header">
+          <span class="player-tag" id="challenge-drawer-tag">Turn: Alex</span>
+          <h2 class="screen-title">The Challenge</h2>
+          <p class="challenge-hint">Spinning the challenge wheel...</p>
+        </div>
+
+        <!-- Animated Slot / Reel Wheel -->
+        <div class="wheel-box sketch-card">
+          <div class="wheel-slot" id="wheel-slot">
+            <div class="wheel-items" id="wheel-items">
+              <div class="wheel-item" data-id="eyes">
+                <span class="wheel-emoji">🙈</span>
+                <span class="wheel-title">Eyes Closed</span>
+              </div>
+              <div class="wheel-item" data-id="hand">
+                <span class="wheel-emoji">✋</span>
+                <span class="wheel-title">Wrong Hand</span>
+              </div>
+              <div class="wheel-item" data-id="both">
+                <span class="wheel-emoji">💀</span>
+                <span class="wheel-title">Full Blind</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Landed Challenge Card -->
+        <div id="challenge-result-card" class="sketch-card challenge-result-card hidden">
+          <div class="challenge-emoji" id="challenge-result-emoji">🙈</div>
+          <h3 class="challenge-title" id="challenge-result-title">Eyes Closed</h3>
+          <p class="challenge-desc" id="challenge-result-desc">Close your eyes and keep them shut!</p>
+        </div>
+
+        <!-- Bonus Twist Card (Revealed if rolled) -->
+        <div id="twist-card" class="sketch-card twist-card hidden">
+          <div class="twist-badge">✨ PARTY TWIST ✨</div>
+          <div class="twist-emoji" id="twist-emoji">〰️</div>
+          <div class="twist-text" id="twist-text">Don't lift the crayon. One continuous line.</div>
+        </div>
+
+        <button type="button" id="btn-challenge-next" class="btn btn-primary btn-chunky btn-block hidden">
+          Secret Prompt 🔒 ➡️
+        </button>
+      </div>
+    </section>
+
+    <!-- Screen 5: Secret Prompt -->
+    <section id="screen-prompt" class="screen">
+      <div class="prompt-container">
+        <div class="prompt-header">
+          <span class="player-tag" id="prompt-drawer-tag">Alex</span>
+          <h2 class="screen-title">Your Secret Prompt</h2>
+          <p class="prompt-sub">Hold down the button to peek. Don't let anyone see!</p>
+        </div>
+
+        <!-- Prompt Card with blur/hidden overlay -->
+        <div class="sketch-card prompt-card" id="prompt-card">
+          <div class="prompt-hidden-overlay" id="prompt-hidden-overlay">
+            <div class="lock-icon">🔒</div>
+            <div class="lock-text">Prompt is Hidden</div>
+            <div class="lock-hint">Press & hold the button below to reveal</div>
+          </div>
+
+          <div class="prompt-content" id="prompt-content">
+            <div class="prompt-meta-row">
+              <span class="prompt-pack-badge" id="prompt-pack-badge">🎨 Classics</span>
+              <span class="prompt-diff-badge" id="prompt-diff-badge">Medium</span>
+            </div>
+            <div class="prompt-word" id="prompt-word">ROLLER COASTER</div>
+            <div class="prompt-rule-remind" id="prompt-rule-remind">Challenge: 🙈 Eyes Closed</div>
+          </div>
+        </div>
+
+        <!-- Tactile Hold to Reveal Button -->
+        <button type="button" id="btn-hold-reveal" class="btn btn-hold btn-chunky">
+          <span class="hold-icon">👆</span>
+          <span class="hold-label">HOLD TO REVEAL PROMPT</span>
+        </button>
+
+        <div class="prompt-actions-row">
+          <button type="button" id="btn-skip-prompt" class="btn btn-sm btn-sketch">
+            🔀 <span id="skips-left-text">Skip (1 free)</span>
+          </button>
+        </div>
+
+        <button type="button" id="btn-prompt-ready" class="btn btn-accent btn-chunky btn-block">
+          I'm Ready to Draw! ✏️
+        </button>
+      </div>
+    </section>
+
+    <!-- Screen 6: Draw -->
+    <section id="screen-draw" class="screen">
+      <!-- 3-2-1 Countdown Overlay -->
+      <div id="countdown-overlay" class="countdown-overlay hidden">
+        <div class="countdown-circle">
+          <div id="countdown-number" class="countdown-number">3</div>
+        </div>
+        <div class="countdown-sub">GET READY!</div>
+      </div>
+
+      <div class="draw-container">
+        <div class="draw-top-bar">
+          <div class="drawer-pill" id="draw-drawer-name">Drawing: Alex</div>
+          <div class="challenge-pill" id="draw-challenge-pill">🙈 Eyes Closed</div>
+        </div>
+
+        <!-- Giant Circular Timer -->
+        <div class="timer-wrapper">
+          <svg class="timer-svg" viewBox="0 0 200 200">
+            <circle class="timer-track" cx="100" cy="100" r="85"></circle>
+            <circle class="timer-progress" id="timer-progress" cx="100" cy="100" r="85"></circle>
+          </svg>
+          <div class="timer-center-content">
+            <span class="timer-digits" id="timer-digits">60</span>
+            <span class="timer-label">SECONDS</span>
+          </div>
+        </div>
+
+        <!-- Guesser Hint Box (prominent for room) -->
+        <div id="guesser-hint-box" class="sketch-card guesser-hint-box">
+          <div class="guesser-hint-header">
+            <span class="guesser-hint-badge">💡 GUESSER CLUE</span>
+            <span id="hint-stage-label" class="hint-stage-label">Clues unlock at 50%</span>
+          </div>
+          <div id="guesser-hint-content" class="guesser-hint-content">
+            <div id="hint-category-row" class="hint-category-row">
+              <span id="hint-pack-name" class="hint-pack-name">🎨 Classics</span>
+              <span class="hint-bullet">•</span>
+              <span id="hint-word-count" class="hint-word-count">2 words</span>
+            </div>
+            <div id="hint-letters-row" class="hint-letters-row hidden">
+              <span id="hint-letters-text" class="hint-letters-text">S _ _ _ _   P _ _ _ _ _</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audio/Vibration Notice -->
+        <div class="draw-tips">
+          <span id="draw-tips-text">🔊 Audio & vibration will alert you at halfway & last 5s!</span>
+        </div>
+
+        <!-- Draw Actions -->
+        <div class="draw-actions">
+          <button type="button" id="btn-got-it-early" class="btn btn-primary btn-chunky btn-block pulse-anim">
+            🎉 Someone Guessed It!
+          </button>
+          <button type="button" id="btn-pause-draw" class="btn btn-secondary btn-sm">
+            ⏸️ Pause
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 7: Guess Result -->
+    <section id="screen-result" class="screen">
+      <div class="screen-scrollable result-container">
+        <div class="result-header">
+          <div class="result-emoji" id="result-header-emoji">🎨</div>
+          <h2 class="screen-title" id="result-title">Who Guessed It?</h2>
+          <p class="result-sub">Tap the genius who shouted the right answer</p>
+        </div>
+
+        <!-- Prompt Reveal Card -->
+        <div class="sketch-card result-prompt-card">
+          <div class="result-prompt-label">The secret prompt was:</div>
+          <div class="result-prompt-name" id="result-prompt-name">Roller Coaster</div>
+          <div class="result-prompt-meta">
+            <span id="result-prompt-pack">🎨 Classics</span> • 
+            <span id="result-drawer-role">Artist: Alex</span>
+          </div>
+        </div>
+
+        <!-- Guesser Buttons Grid -->
+        <div class="guesser-selection-section" id="guesser-selection-section">
+          <div class="guesser-grid" id="guesser-grid">
+            <!-- Populated with other players -->
+          </div>
+
+          <button type="button" id="btn-guess-nobody" class="btn btn-nobody btn-block">
+            😭 Nobody Guessed It
+          </button>
+        </div>
+
+        <!-- Verdict & Score Feedback (shows after selection) -->
+        <div id="verdict-card" class="sketch-card verdict-card hidden">
+          <div class="verdict-quote" id="verdict-quote">"The art world is shaking."</div>
+          <div class="verdict-points" id="verdict-points">+1 pt: Alex (Artist) • +1 pt: Sam (Guesser)</div>
+        </div>
+
+        <!-- Compact Standings Strip -->
+        <div id="result-standings-strip" class="sketch-card result-standings-strip">
+          <div class="standings-strip-label">CURRENT STANDINGS</div>
+          <div id="standings-strip-chips" class="standings-strip-chips">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <div class="bottom-spacer"></div>
+      </div>
+
+      <div class="bottom-bar">
+        <button type="button" id="btn-result-continue" class="btn btn-primary btn-block btn-chunky hidden">
+          Next Turn ➡️
+        </button>
+      </div>
+    </section>
+
+    <!-- Screen 8: Scoreboard -->
+    <section id="screen-scoreboard" class="screen">
+      <header class="app-header">
+        <button type="button" id="btn-score-back" class="btn-icon-header" aria-label="Back">⬅️</button>
+        <h2 class="header-title">Scoreboard</h2>
+        <div class="header-badge" id="score-round-badge">Round 1 of 3</div>
+      </header>
+
+      <div class="screen-scrollable">
+        <div class="sketch-card score-leaderboard-card">
+          <div class="leaderboard-table-header">
+            <span>#</span>
+            <span>Player</span>
+            <span class="text-center">Draw</span>
+            <span class="text-center">Guess</span>
+            <span class="text-right">Total</span>
+          </div>
+          <div id="scoreboard-rows" class="scoreboard-rows">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Next Drawer Preview -->
+        <div class="sketch-card next-drawer-card" id="next-drawer-card">
+          <div class="next-label">UP NEXT:</div>
+          <div class="next-name" id="next-drawer-name">Sam 🖍️</div>
+          <div class="next-desc">Get your paper and crayon ready!</div>
+        </div>
+
+        <div class="bottom-spacer"></div>
+      </div>
+
+      <div class="bottom-bar">
+        <button type="button" id="btn-score-next" class="btn btn-primary btn-block btn-chunky">
+          Next Turn ➡️
+        </button>
+      </div>
+    </section>
+
+    <!-- Screen 9: Podium -->
+    <section id="screen-podium" class="screen">
+      <div class="screen-scrollable podium-container">
+        <div class="podium-header">
+          <div class="podium-crown">👑</div>
+          <h1 class="podium-title">GAME OVER!</h1>
+          <p class="podium-sub">Here are your legendary blind artists:</p>
+        </div>
+
+        <!-- 3D Crayon Podium -->
+        <div class="podium-stage" id="podium-stage">
+          <!-- 2nd Place -->
+          <div class="podium-column col-2" id="podium-col-2">
+            <div class="podium-player" id="podium-player-2">
+              <span class="podium-medal">🥈</span>
+              <span class="podium-name" id="podium-name-2">Taylor</span>
+              <span class="podium-score" id="podium-score-2">4 pts</span>
+            </div>
+            <div class="podium-pillar pillar-2">2</div>
+          </div>
+
+          <!-- 1st Place -->
+          <div class="podium-column col-1" id="podium-col-1">
+            <div class="podium-player" id="podium-player-1">
+              <span class="podium-medal">🥇</span>
+              <span class="podium-name" id="podium-name-1">Alex</span>
+              <span class="podium-score" id="podium-score-1">6 pts</span>
+            </div>
+            <div class="podium-pillar pillar-1">1</div>
+          </div>
+
+          <!-- 3rd Place -->
+          <div class="podium-column col-3" id="podium-col-3">
+            <div class="podium-player" id="podium-player-3">
+              <span class="podium-medal">🥉</span>
+              <span class="podium-name" id="podium-name-3">Jordan</span>
+              <span class="podium-score" id="podium-score-3">3 pts</span>
+            </div>
+            <div class="podium-pillar pillar-3">3</div>
+          </div>
+        </div>
+
+        <!-- Fun Titles / Superlatives -->
+        <div class="sketch-card awards-card">
+          <h3 class="awards-header">🏅 Special Honors</h3>
+          <div class="award-item" id="award-picasso">
+            <div class="award-icon">🎨</div>
+            <div class="award-details">
+              <div class="award-title">Blind Picasso</div>
+              <div class="award-winner" id="winner-picasso">Alex (3 draw pts)</div>
+              <div class="award-desc">Drew masterfully without even looking!</div>
+            </div>
+          </div>
+          <div class="award-item" id="award-mindreader">
+            <div class="award-icon">🔮</div>
+            <div class="award-details">
+              <div class="award-title">Mind Reader</div>
+              <div class="award-winner" id="winner-mindreader">Sam (4 guess pts)</div>
+              <div class="award-desc">Deciphered terrible squiggles instantly!</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Final Standings -->
+        <div class="sketch-card podium-full-card">
+          <h3 class="awards-header">📋 Complete Standings</h3>
+          <div id="podium-full-list" class="podium-full-list">
+            <!-- Full rankings -->
+          </div>
+        </div>
+
+        <div class="bottom-spacer"></div>
+      </div>
+
+      <div class="bottom-bar-dual">
+        <button type="button" id="btn-podium-again" class="btn btn-primary btn-chunky">
+          🔄 PLAY AGAIN
+        </button>
+        <button type="button" id="btn-podium-home" class="btn btn-secondary btn-chunky">
+          ⚙️ NEW GAME
+        </button>
+      </div>
+    </section>
+
+    <!-- Modal: How to Play -->
+    <div id="modal-rules" class="modal-backdrop hidden">
+      <div class="modal-dialog sketch-card">
+        <div class="modal-header">
+          <h3>📖 How to Play</h3>
+          <button type="button" id="btn-close-rules" class="btn-close-modal">✖</button>
+        </div>
+        <div class="modal-body rules-content">
+          <div class="rule-step">
+            <div class="step-num">1</div>
+            <div class="step-text">
+              <strong>Get Paper & Crayons:</strong> Grab real sheets of paper and drawing pens/crayons for the party.
+            </div>
+          </div>
+          <div class="rule-step">
+            <div class="step-num">2</div>
+            <div class="step-text">
+              <strong>Pass the Phone:</strong> The drawer takes the phone. Everyone else turns around and looks away!
+            </div>
+          </div>
+          <div class="rule-step">
+            <div class="step-num">3</div>
+            <div class="step-text">
+              <strong>Spin & Peek:</strong> Spin the challenge wheel (Eyes Closed 🙈, Wrong Hand ✋, or Full Blind 💀) and hold down to peek at your secret prompt.
+            </div>
+          </div>
+          <div class="rule-step">
+            <div class="step-num">4</div>
+            <div class="step-text">
+              <strong>Draw & Guess:</strong> When the countdown ends, start drawing! Other players shout guesses out loud before time runs out.
+            </div>
+          </div>
+          <div class="rule-step">
+            <div class="step-num">5</div>
+            <div class="step-text">
+              <strong>Score Points:</strong> If someone guesses right, both the drawer (+1) and guesser (+1) score!
+            </div>
+          </div>
+        </div>
+        <button type="button" id="btn-ok-rules" class="btn btn-primary btn-block">Got It! 👍</button>
+      </div>
+    </div>
+
+    <!-- Modal: Quit Confirmation -->
+    <div id="modal-quit" class="modal-backdrop hidden">
+      <div class="modal-dialog sketch-card">
+        <div class="modal-header">
+          <h3>Quit Game?</h3>
+        </div>
+        <div class="modal-body">
+          <p>Are you sure you want to quit the current game? Current scores will be lost.</p>
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" id="btn-modal-cancel" class="btn btn-secondary">Resume Game</button>
+          <button type="button" id="btn-modal-confirm" class="btn btn-danger">Quit to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Generic Confirm -->
+    <div id="modal-confirm" class="modal-backdrop hidden">
+      <div class="modal-dialog sketch-card">
+        <div class="modal-header">
+          <h3 id="modal-confirm-title">Are you sure?</h3>
+        </div>
+        <div class="modal-body">
+          <p id="modal-confirm-message"></p>
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" id="btn-confirm-cancel" class="btn btn-secondary">Cancel</button>
+          <button type="button" id="btn-confirm-ok" class="btn btn-danger">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: In-App Alert -->
+    <div id="modal-alert" class="modal-backdrop hidden">
+      <div class="modal-dialog sketch-card">
+        <div class="modal-header">
+          <h3 id="modal-alert-title">Notice</h3>
+          <button type="button" id="btn-close-alert" class="btn-close-modal">✖</button>
+        </div>
+        <div class="modal-body">
+          <p id="modal-alert-message">Alert message</p>
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" id="btn-modal-alert-ok" class="btn btn-primary btn-block">OK 👍</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fullscreen Confetti Canvas -->
+    <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
+
+  </div>
+
+  <!-- Data Script -->
+  <script src="prompts.js"></script>
+  <!-- Main Game Script -->
+  <script src="app.js"></script>
+</body>
+</html>
