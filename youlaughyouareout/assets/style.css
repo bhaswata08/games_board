@@ -371,6 +371,9 @@ html, body {
   margin-bottom: 12px;
 }
 
+/* In a top bar the indicator is centred on the gear button, so drop its bottom margin. */
+.screen-top-bar .round-indicator { margin-bottom: 0; }
+
 .handoff-card {
   flex: 1;
   background: var(--bg-surface);
@@ -562,6 +565,7 @@ html, body {
   color: var(--accent);
   margin-top: 14px;
   text-transform: uppercase;
+  text-align: center;
 }
 
 .timer-dare-reminder {
@@ -1386,7 +1390,7 @@ html, body {
   .dare-label { margin-bottom: 8px; font-size: 0.78rem; }
   .dare-text { font-size: 1.3rem; margin-bottom: 12px; line-height: 1.35; }
   .dare-tip { padding: 6px 10px; font-size: 0.82rem; }
-  .btn-skip { min-height: 38px; padding: 8px 12px; font-size: 0.85rem; }
+  .btn-skip { min-height: 44px; padding: 8px 12px; font-size: 0.85rem; }
 }
 
 /* Home: center hero in the free space, larger logo */
@@ -1562,7 +1566,6 @@ html, body {
 }
 .final-score-box.list .final-tokens { font-size: 1.3rem; flex-shrink: 0; }
 .final-score-box.list .final-player.loser { opacity: 0.8; }
-
 
 /* Result with several rows: tighten so Next Round stays on screen at 360x780 */
 .result-card.dense { padding-top: 12px; padding-bottom: 12px; }

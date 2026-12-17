@@ -1026,6 +1026,19 @@ test('result screen names every laugher and who went out this round', () => {
   assert.strictEqual(el('result-out').innerHTML, '');
 });
 
+test('handoff after a player goes out names only the players still in', () => {
+  const app = freshApp();
+  app.startNewGame(['A', 'B', 'C', 'D'], 0, 1);
+  app.handleAnswer([2]); // C is out
+  el('btn-next-round').click();
+  assert.strictEqual(el('handoff-joker-name').textContent, 'B');
+  assert.strictEqual(el('handoff-target-name').textContent, 'A and D');
+  app.handleAnswer([]);
+  el('btn-next-round').click(); // joker skips C and lands on D
+  assert.strictEqual(el('handoff-joker-name').textContent, 'D');
+  assert.strictEqual(el('handoff-target-name').textContent, 'A and B');
+});
+
 console.log(`\nResults: ${passedTests} / ${totalTests} tests passed.`);
 if (passedTests === totalTests) {
   console.log('ALL TESTS PASSED! 🎉');
