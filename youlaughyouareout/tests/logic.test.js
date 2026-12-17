@@ -905,7 +905,10 @@ test('resume button lists every player with tokens and marks out players', () =>
   app.switchScreen('handoff');
   delete require.cache[require.resolve('../assets/app.js')];
   require('../assets/app.js');
-  assert.strictEqual(el('btn-resume-game').textContent, 'Resume: A 3 · B out · C 5 ↩️');
+  const resumeHtml = el('btn-resume-game').innerHTML;
+  assert(resumeHtml.includes('<span class="resume-entry">A 3</span>'), resumeHtml);
+  assert(resumeHtml.includes('<span class="resume-entry">B out</span>'), resumeHtml);
+  assert(resumeHtml.includes('<span class="resume-entry">C 5</span>'), resumeHtml);
   app = freshApp();
   app.startNewGame(['Alice', 'Bob'], 0, 3);
   app.setState({ players: [

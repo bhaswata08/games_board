@@ -74,7 +74,8 @@ class CDPClient {
       awaitPromise: true,
     });
     if (res.exceptionDetails) {
-      console.error('Eval exception:', res.exceptionDetails);
+      const d = res.exceptionDetails;
+      throw new Error('Eval exception: ' + ((d.exception && d.exception.description) || d.text));
     }
     return res.result ? res.result.value : null;
   }
@@ -244,18 +245,20 @@ async function run() {
     const setNames = (names) => names.map((n, i) => `
       (() => { const el = document.getElementById('input-p${i + 1}'); el.value = ${JSON.stringify(n)}; el.dispatchEvent(new Event('input')); })();`).join('');
 
+    // Click laugh-toggle-N for each index; a missing toggle fails the run
+    async function clickToggles(indices) {
+      for (const i of indices) {
+        const ok = await cdp.eval("(() => { const b = document.getElementById('laugh-toggle-" + i + "'); if (!b) return false; b.click(); return true; })()");
+        if (!ok) throw new Error('laugh-toggle-' + i + ' is missing');
+      }
+    }
+
     async function playMulti(count, names, tokens) {
       const tag = count + 'p';
       await cdp.eval("localStorage.clear(); window.__ylyo.init(); window.__ylyo.updateSettings({ timerDuration: 30, startingTokens: " + tokens + " });");
       await cdp.eval("window.__ylyo.switchScreen('setup');" + click('player-count-' + count));
       await snap(tag + '_setup', setNames(names));
       await cdp.eval(click('btn-start-game'));
-      const round = async (laughIdx) => {
-        await cdp.eval(click('btn-show-dare'));
-        await cdp.eval(click('btn-start-timer'));
-        await cdp.eval(click('btn-done-early'));
-        for (const i of laughIdx) await cdp.eval("document.getElementById('laugh-toggle-" + i + "').click();");
-      };
       // Round 1: first Joker; the other players are watchers
       await snap(tag + '_handoff', `0;`);
       await cdp.eval(click('btn-show-dare'));
@@ -264,7 +267,7 @@ async function run() {
       await snap(tag + '_countdown', `0;`);
       await cdp.eval(click('btn-done-early'));
       await snap(tag + '_question', `0;`);
-      for (const i of [1, 2]) await cdp.eval("document.getElementById('laugh-toggle-" + i + "').click();");
+      await clickToggles([1, 2]);
       await snap(tag + '_question_toggled', `0;`);
       await cdp.eval(click('btn-confirm-laughs'));
       await snap(tag + '_result_round1', `0;`);
@@ -273,7 +276,7 @@ async function run() {
       await cdp.eval(click('btn-show-dare'));
       await cdp.eval(click('btn-start-timer'));
       await cdp.eval(click('btn-done-early'));
-      await cdp.eval("document.getElementById('laugh-toggle-0').click(); document.getElementById('laugh-toggle-2').click();");
+      await clickToggles([0, 2]);
       await cdp.eval(click('btn-confirm-laughs'));
       await snap(tag + '_result_out', `0;`);
       await cdp.eval(click('btn-next-round'));
@@ -296,7 +299,7 @@ async function run() {
             const w = window.__ylyo.getWatcherIndices().filter((i) => i > st.currentJoker);
             const multi = document.getElementById('btn-confirm-laughs').offsetParent;
             if (multi) {
-              w.forEach((i) => document.getElementById('laugh-toggle-' + i).click());
+              w.forEach((i) => { const t = document.getElementById('laugh-toggle-' + i); if (!t) throw new Error('laugh-toggle-' + i + ' is missing'); t.click(); });
               document.getElementById('btn-confirm-laughs').click();
             } else {
               document.getElementById(w.length ? 'btn-answer-yes' : 'btn-answer-no').click();
@@ -312,7 +315,12 @@ async function run() {
           await cdp.eval(click('btn-done-early'));
         }
       }
+      const finalScreen = await cdp.eval("window.__ylyo.getState().screen");
+      if (finalScreen !== 'win') throw new Error(tag + ': game did not reach the win screen (on ' + finalScreen + ')');
       await snap(tag + '_win', `0;`);
+      // Home resume card with a saved game in progress (one player out)
+      await cdp.eval("window.__ylyo.setState({ players: window.__ylyo.getState().players.map((p, i) => i === 1 ? { ...p, tokens: 0, outRound: 1 } : { ...p, tokens: Math.max(p.tokens, 1), outRound: null }), winner: null, screen: 'handoff' }); window.__ylyo.init();");
+      await snap(tag + '_home_resume', `0;`);
     }
 
     await playMulti(3, ['Ana', 'Ben', 'Cy'], 2);

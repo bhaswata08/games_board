@@ -647,10 +647,13 @@
     if (saved && saved.screen && saved.screen !== 'home' && saved.screen !== 'setup' && saved.screen !== 'win' && activeCount >= 2) {
       btnResumeGame.classList.remove('hidden');
       const ps = saved.players;
-      const label = ps.length === 2
-        ? `${ps[0].name} ${ps[0].tokens} – ${ps[1].tokens} ${ps[1].name}`
-        : ps.map((p) => `${p.name} ${p.outRound === null ? p.tokens : 'out'}`).join(' · ');
-      btnResumeGame.textContent = `Resume: ${label} ↩️`;
+      if (ps.length === 2) {
+        btnResumeGame.textContent = `Resume: ${ps[0].name} ${ps[0].tokens} – ${ps[1].tokens} ${ps[1].name} ↩️`;
+      } else {
+        // Two lines: the title, then one unbreakable "name score" entry per player
+        const entries = ps.map((p) => `<span class="resume-entry">${escapeHtml(p.name)} ${p.outRound === null ? p.tokens : 'out'}</span>`).join('');
+        btnResumeGame.innerHTML = `<span class="resume-title">Resume ↩️</span><span class="resume-list">${entries}</span>`;
+      }
     } else {
       btnResumeGame.classList.add('hidden');
     }
@@ -775,6 +778,14 @@
     return getWatcherIndices().map((i) => state.players[i].name);
   }
 
+  // Same list as joinNames, but each name is an unbreakable span so a hyphenated
+  // name never splits across lines.
+  function joinNamesHtml(names) {
+    const wrapped = names.map((n) => `<span class="nb">${escapeHtml(n)}</span>`);
+    if (wrapped.length <= 1) return wrapped.join('');
+    return wrapped.slice(0, -1).join(', ') + ' and ' + wrapped[wrapped.length - 1];
+  }
+
   // "A", "A and B", "A, B and C"
   function joinNames(names) {
     if (names.length <= 1) return names.join('');
@@ -887,7 +898,7 @@
       timerProgress.classList.remove('critical');
       timerProgress.style.strokeDashoffset = '0';
     }
-    if (timerStatus) timerStatus.textContent = `MAKE ${joinNames(getWatcherNames()).toUpperCase()} LAUGH!`;
+    if (timerStatus) timerStatus.innerHTML = `MAKE ${joinNamesHtml(getWatcherNames().map((n) => n.toUpperCase()))} LAUGH!`;
 
     switchScreen('timer');
 

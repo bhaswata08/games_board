@@ -235,8 +235,9 @@ async function run() {
       window.__ylyo.getState().players[2].tokens = 0;
       window.__ylyo.getState().players[2].outRound = 1;
       window.__ylyo.getState().players[3].tokens = 10;
+      window.__ylyo.switchScreen('handoff');
     `);
-    const probe = `
+    const probe = (primaryId) => `
       (() => {
         const vw = ${vp.width};
         const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height }; };
@@ -261,6 +262,7 @@ async function run() {
           overlaps,
           clipped,
           small,
+          primaryVisible: (() => { const p = document.getElementById('${primaryId}'); return !!p && p.getBoundingClientRect().bottom <= window.innerHeight && p.getBoundingClientRect().top >= 0; })(),
           pageOverflow: document.documentElement.scrollWidth > vw,
           compact: document.getElementById('scoreboard').classList.contains('compact'),
         };
@@ -274,17 +276,18 @@ async function run() {
       check(m.overlaps.length === 0, label + ': score cards overlap');
       check(m.clipped.length === 0, label + ': clipped names ' + m.clipped.join(', '));
       check(m.small.length === 0, label + ': buttons under 44px: ' + m.small.join(', '));
+      check(m.primaryVisible, label + ': primary button is not within the viewport height');
       check(!m.pageOverflow, label + ': page scrolls horizontally');
     };
-    report('handoff', await cdp.eval(probe));
+    report('handoff', await cdp.eval(probe('btn-show-dare')));
     await cdp.eval("window.__ylyo.showDare();");
-    report('dare', await cdp.eval(probe));
+    report('dare', await cdp.eval(probe('btn-start-timer')));
     await cdp.eval("window.__ylyo.startTimer(); window.__ylyo.finishTimer();");
-    report('question', await cdp.eval(probe));
+    report('question', await cdp.eval(probe('btn-confirm-laughs')));
     const toggles = await cdp.eval("Array.from(document.querySelectorAll('.laugh-toggle')).length");
     check(toggles === 2, 'question: expected 2 laugh toggles (one watcher is out), got ' + toggles);
     await cdp.eval("document.getElementById('laugh-toggle-1').click(); document.getElementById('btn-confirm-laughs').click();");
-    report('result', await cdp.eval(probe));
+    report('result', await cdp.eval(probe('btn-next-round')));
     await cdp.eval("window.__ylyo.setState({ screen: 'result' }); window.__ylyo.getState().players[0].tokens = 0; window.__ylyo.getState().players[0].outRound = 2; window.__ylyo.getState().players[1].tokens = 0; window.__ylyo.getState().players[1].outRound = 2; window.__ylyo.handleNextRound();");
     const winMetrics = await cdp.eval(`
       (() => {
