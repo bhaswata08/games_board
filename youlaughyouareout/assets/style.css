@@ -1507,23 +1507,36 @@ html, body {
 }
 .laugh-toggle.pressed .laugh-toggle-emoji { filter: none; opacity: 1; }
 
-/* 3-4 players: the same tight setup at any height so Start Game stays on screen */
+/* 3-4 players: light setup compaction at every height */
+.input-group input { min-height: 44px; }
 #screen-setup.multi .hero { padding: 2px 0 6px; }
-#screen-setup.multi .hero-icon-bounce { font-size: 1.6rem; }
+#screen-setup.multi .hero-icon-bounce { font-size: 1.8rem; }
 #screen-setup.multi .game-title { font-size: 1.65rem; margin-top: 2px; }
-#screen-setup.multi .tagline { display: none; }
-#screen-setup.multi .setup-card { padding: 10px 12px; gap: 5px; margin: 4px 0; }
+#screen-setup.multi .setup-card { padding: 12px; gap: 8px; margin: 4px 0; }
 #screen-setup.multi .input-group label { margin-bottom: 2px; font-size: 0.75rem; }
 #screen-setup.multi .input-group input { padding: 8px 12px; font-size: 0.95rem; }
 #screen-setup.multi .joker-select-group { margin-top: 0; }
 #screen-setup.multi .player-count-group { margin-top: 0; }
 #screen-setup.multi .label-heading { font-size: 0.85rem; }
-#screen-setup.multi .sublabel { display: none; }
+#screen-setup.multi .sublabel { font-size: 0.72rem; margin-bottom: 4px; }
 #screen-setup.multi .pill-btn { padding: 7px 8px; font-size: 0.85rem; }
 #screen-setup.multi .rules-summary { padding: 6px 10px; gap: 3px; }
 #screen-setup.multi .rule-item { font-size: 0.74rem; line-height: 1.25; }
 #screen-setup.multi .bottom-actions { padding-top: 6px; gap: 6px; }
 #screen-setup.multi .btn-large { min-height: 48px; padding: 12px 18px; font-size: 1.1rem; }
+
+/* 3-4 players on short phones: heavier compaction so Start Game stays on screen */
+@media (max-height: 820px) {
+  #screen-setup.multi .hero-icon-bounce { display: none; }
+  #screen-setup.multi .game-title { font-size: 1.5rem; }
+  #screen-setup.multi .tagline { display: none; }
+  #screen-setup.multi .setup-card { padding: 10px 12px; gap: 4px; }
+  #screen-setup.multi .input-group label { margin-bottom: 1px; line-height: 1.1; }
+  #screen-setup.multi .sublabel { display: none; }
+  #screen-setup.multi .joker-select-group { margin-top: 6px; }
+  #screen-setup.multi .rules-summary { padding: 5px 10px; gap: 2px; }
+  #screen-setup.multi .rule-item { line-height: 1.2; }
+}
 
 /* Result: several laughers stack vertically */
 .token-transfer-animation.multi {

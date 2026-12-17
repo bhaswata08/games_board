@@ -1,7 +1,7 @@
 // tests/capture_screenshots.js
 // Automated screenshot capture using headless Chromium DevTools Protocol (CDP)
 
-const { spawn } = require('child_process');
+const { launchChromium } = require('./chromium_launch');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -96,40 +96,7 @@ async function run() {
   const htmlPath = path.resolve(__dirname, '../assets/index.html');
   const fileUrl = `file://${htmlPath}`;
 
-  const port = 9333;
-  const browserProc = spawn('chromium', [
-    '--headless=new',
-    '--no-sandbox',
-    '--disable-gpu',
-    `--remote-debugging-port=${port}`,
-    '--window-size=412,915',
-    fileUrl,
-  ], {
-    stdio: 'ignore',
-  });
-
-  browserProc.on('error', (err) => {
-    console.error('Failed to spawn Chromium:', err);
-    process.exit(1);
-  });
-
-  // Wait for debug port to be ready
-  let versionData = null;
-  for (let i = 0; i < 30; i++) {
-    await sleep(200);
-    try {
-      versionData = await getJson(`http://127.0.0.1:${port}/json/version`);
-      if (versionData) break;
-    } catch (e) {
-      // retry
-    }
-  }
-
-  if (!versionData) {
-    console.error('Chromium debug port did not open');
-    browserProc.kill();
-    process.exit(1);
-  }
+  const { port, cleanup: closeBrowser } = await launchChromium(fileUrl, 412, 915);
 
   const list = await getJson(`http://127.0.0.1:${port}/json/list`);
   const pageTarget = list.find((t) => t.type === 'page') || list[0];
@@ -328,7 +295,7 @@ async function run() {
   }
 
   cdp.close();
-  browserProc.kill();
+  closeBrowser();
   console.log('\n==> All screenshots captured successfully in:');
   console.log(OUTPUT_DIR);
 }

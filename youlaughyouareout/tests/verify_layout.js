@@ -1,7 +1,7 @@
 // tests/verify_layout.js
 // Inspect layout metrics, gutters, and card heights using headless Chromium
 
-const { spawn } = require('child_process');
+const { launchChromium } = require('./chromium_launch');
 const path = require('path');
 const http = require('http');
 
@@ -75,23 +75,7 @@ async function run() {
   const htmlPath = path.resolve(__dirname, '../assets/index.html');
   const fileUrl = `file://${htmlPath}`;
 
-  const port = 9334;
-  const browserProc = spawn('chromium', [
-    '--headless=new',
-    '--no-sandbox',
-    '--disable-gpu',
-    `--remote-debugging-port=${port}`,
-    '--window-size=412,915',
-    fileUrl,
-  ], { stdio: 'ignore' });
-
-  for (let i = 0; i < 30; i++) {
-    await sleep(200);
-    try {
-      const v = await getJson(`http://127.0.0.1:${port}/json/version`);
-      if (v) break;
-    } catch (e) {}
-  }
+  const { port, cleanup: closeBrowser } = await launchChromium(fileUrl, 412, 915);
 
   const list = await getJson(`http://127.0.0.1:${port}/json/list`);
   const pageTarget = list.find((t) => t.type === 'page') || list[0];
@@ -115,8 +99,17 @@ async function run() {
     // 0. Start Game stays above the fold for 2, 3 and 4 players
     for (const count of [2, 3, 4]) {
       await cdp.eval(`window.__ylyo.switchScreen('setup'); document.getElementById('player-count-${count}').click();`);
-      await sleep(500); // let pill transitions settle
+      await cdp.eval(`Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})))`);
       const startPos = await cdp.eval(`(() => { const r = document.getElementById('btn-start-game').getBoundingClientRect(); const sc = document.getElementById('screen-setup'); return { top: r.top, bottom: r.bottom, scrolls: sc.scrollHeight - sc.clientHeight, limit: sc.getBoundingClientRect().bottom }; })()`);
+      const inputs = await cdp.eval(`(() => {
+        const ins = Array.from(document.querySelectorAll('#screen-setup .input-group input')).filter((i) => i.offsetParent !== null);
+        const last = ins[ins.length - 1].getBoundingClientRect();
+        const head = document.querySelector('#screen-setup .joker-select-group .label-heading').getBoundingClientRect();
+        return { minH: Math.min(...ins.map((i) => i.getBoundingClientRect().height)), gap: head.top - last.bottom };
+      })()`);
+      console.log(`Setup ${count} players: min input height=${Math.round(inputs.minH)}px, gap before Joker heading=${Math.round(inputs.gap)}px`);
+      check(inputs.minH >= 44, `setup ${count}p: name inputs under 44px (${inputs.minH})`);
+      check(inputs.gap >= 8, `setup ${count}p: Joker heading only ${inputs.gap}px below the last input`);
       console.log(`Setup ${count} players: Start Game top=${Math.round(startPos.top)} bottom=${Math.round(startPos.bottom)} of ${vp.height} (screen bottom=${Math.round(startPos.limit)}, overflow=${startPos.scrolls}px)`);
       check(startPos.top >= 0 && startPos.bottom <= startPos.limit && startPos.scrolls <= 0, `setup ${count}p: Start Game is not within the viewport height`);
     }
@@ -340,7 +333,7 @@ async function run() {
   }
 
   cdp.close();
-  browserProc.kill();
+  closeBrowser();
   if (failures > 0) {
     console.log(`\nVerification FAILED: ${failures} problem(s)`);
     process.exit(1);
