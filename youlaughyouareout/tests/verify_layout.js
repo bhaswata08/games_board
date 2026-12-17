@@ -1,7 +1,7 @@
 // tests/verify_layout.js
 // Inspect layout metrics, gutters, and card heights using headless Chromium
 
-const { launchChromium } = require('./chromium_launch');
+const { launchChromium, settleScript } = require('./chromium_launch');
 const path = require('path');
 const http = require('http');
 
@@ -99,7 +99,7 @@ async function run() {
     // 0. Start Game stays above the fold for 2, 3 and 4 players
     for (const count of [2, 3, 4]) {
       await cdp.eval(`window.__ylyo.switchScreen('setup'); document.getElementById('player-count-${count}').click();`);
-      await cdp.eval(`Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})))`);
+      await cdp.eval(settleScript());
       const startPos = await cdp.eval(`(() => { const r = document.getElementById('btn-start-game').getBoundingClientRect(); const sc = document.getElementById('screen-setup'); return { top: r.top, bottom: r.bottom, scrolls: sc.scrollHeight - sc.clientHeight, limit: sc.getBoundingClientRect().bottom }; })()`);
       const inputs = await cdp.eval(`(() => {
         const ins = Array.from(document.querySelectorAll('#screen-setup .input-group input')).filter((i) => i.offsetParent !== null);

@@ -31,7 +31,8 @@ async function launchChromium(url, width, height) {
     try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (e) { /* ignore */ }
   };
   process.on('exit', cleanup);
-  ['SIGINT', 'SIGTERM', 'SIGHUP'].forEach((sig) => process.on(sig, () => { cleanup(); process.exit(130); }));
+  const SIGNAL_CODES = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 }; // 128 + signal number
+  Object.keys(SIGNAL_CODES).forEach((sig) => process.on(sig, () => { cleanup(); process.exit(SIGNAL_CODES[sig]); }));
   proc.on('error', (err) => {
     console.error('Failed to spawn Chromium:', err);
     cleanup();
@@ -53,4 +54,10 @@ async function launchChromium(url, width, height) {
   return { port, cleanup };
 }
 
-module.exports = { launchChromium };
+// Resolves once every finite animation and transition on the page has finished
+// (infinite ones, like the bouncing hero icon, are ignored).
+function settleScript() {
+  return 'Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})))';
+}
+
+module.exports = { launchChromium, settleScript };

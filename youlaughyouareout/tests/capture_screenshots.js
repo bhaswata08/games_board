@@ -1,7 +1,7 @@
 // tests/capture_screenshots.js
 // Automated screenshot capture using headless Chromium DevTools Protocol (CDP)
 
-const { launchChromium } = require('./chromium_launch');
+const { launchChromium, settleScript } = require('./chromium_launch');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -121,7 +121,7 @@ async function run() {
     // Helper to setup and capture
     async function snap(name, setupScript) {
       await cdp.eval(setupScript);
-      await sleep(200); // allow layout & animation frame
+      await cdp.eval(settleScript()); // wait for transitions to finish
       const outPath = path.join(OUTPUT_DIR, `${name}_${size.name}.png`);
       await cdp.captureScreenshot(outPath);
       console.log(`  Saved: ${path.basename(outPath)}`);
@@ -147,6 +147,7 @@ async function run() {
     // 3. Setup screen
     await snap('3_setup', `
       window.__ylyo.switchScreen('setup');
+      document.getElementById('player-count-2').click();
     `);
 
     // 4. Handoff screen with gear

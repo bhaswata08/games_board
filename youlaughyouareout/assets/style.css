@@ -1507,8 +1507,10 @@ html, body {
 }
 .laugh-toggle.pressed .laugh-toggle-emoji { filter: none; opacity: 1; }
 
-/* 3-4 players: light setup compaction at every height */
+/* Touch target: name inputs are at least 44px tall at every player count and screen size */
 .input-group input { min-height: 44px; }
+
+/* 3-4 players: light setup compaction at every height */
 #screen-setup.multi .hero { padding: 2px 0 6px; }
 #screen-setup.multi .hero-icon-bounce { font-size: 1.8rem; }
 #screen-setup.multi .game-title { font-size: 1.65rem; margin-top: 2px; }
