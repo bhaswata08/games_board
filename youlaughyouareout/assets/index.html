@@ -99,10 +99,10 @@
           <div class="label-heading">Who starts as the Joker?</div>
           <p class="sublabel">The funniest person draws first!</p>
           <div class="pill-selector joker-pills" id="joker-pills">
-            <button type="button" class="pill-btn selected" id="pick-joker-p1">Player 1</button>
-            <button type="button" class="pill-btn" id="pick-joker-p2">Player 2</button>
-            <button type="button" class="pill-btn hidden" id="pick-joker-p3">Player 3</button>
-            <button type="button" class="pill-btn hidden" id="pick-joker-p4">Player 4</button>
+            <button type="button" class="pill-btn fit fit-ell selected" data-fit-min="10" id="pick-joker-p1">Player 1</button>
+            <button type="button" class="pill-btn fit fit-ell" data-fit-min="10" id="pick-joker-p2">Player 2</button>
+            <button type="button" class="pill-btn fit fit-ell hidden" data-fit-min="10" id="pick-joker-p3">Player 3</button>
+            <button type="button" class="pill-btn fit fit-ell hidden" data-fit-min="10" id="pick-joker-p4">Player 4</button>
           </div>
         </div>
 
@@ -130,7 +130,7 @@
       <div class="handoff-card">
         <div class="secret-shield">🤫</div>
         <div class="joker-banner">CURRENT JOKER</div>
-        <h2 class="prompt-player-name" id="handoff-joker-name">Player 1</h2>
+        <h2 class="prompt-player-name fit" data-fit-min="16" id="handoff-joker-name">Player 1</h2>
         <p class="handoff-instruction">
           Take the phone!<br>
           Don't let <span class="highlight-alt" id="handoff-target-name">Player 2</span> see the screen.
@@ -191,9 +191,9 @@
     <!-- SCREEN 5: LAUGH QUESTION -->
     <section id="screen-question" class="screen">
       <div class="question-header">
-        <div class="question-icon">⏱️ Time's Up!</div>
+        <div class="question-icon" id="question-icon">⏱️ Time's Up!</div>
         <h2 class="question-title" id="question-title-binary">
-          <span class="highlight" id="question-target-name">Player 2</span>, did you laugh?
+          <span class="highlight fit fit-comma" data-fit-min="16" id="question-target-name">Player 2</span> did you laugh?
         </h2>
         <p class="question-subtitle" id="question-subtitle-binary">Joker, hand the phone over. No peeking at the answer!</p>
         <h2 class="question-title hidden" id="question-title-multi">Who laughed?</h2>
@@ -233,12 +233,12 @@
         <h2 class="result-headline" id="result-headline">THEY LAUGHED!</h2>
         <div class="token-transfer-animation" id="transfer-anim">
           <div class="transfer-from" id="transfer-from">
-            <span id="transfer-from-name">Player 2</span>
+            <span class="fit fit-ell" id="transfer-from-name">Player 2</span>
             <div class="token-coin minus">-1 🪙</div>
           </div>
           <div class="transfer-arrow">➔</div>
           <div class="transfer-to" id="transfer-to">
-            <span id="transfer-to-name">Player 1</span>
+            <span class="fit fit-ell" id="transfer-to-name">Player 1</span>
             <div class="token-coin plus">+1 🪙</div>
           </div>
         </div>
@@ -256,17 +256,17 @@
       <div class="win-card">
         <div class="trophy-bounce">🏆</div>
         <div class="win-tag">GAME OVER</div>
-        <h1 class="winner-title"><span id="winner-name">Player 1</span> WINS!</h1>
+        <h1 class="winner-title"><span class="fit" data-fit-min="16" id="winner-name">Player 1</span> <span class="wins-word">WINS!</span></h1>
         <p class="win-subtitle" id="win-reason">Player 2 ran out of Laugh Tokens!</p>
 
         <div class="final-score-box" id="final-score-box">
           <div class="final-player winner" id="final-p1">
-            <div class="final-name" id="final-name-p1">Player 1</div>
+            <div class="final-name fit fit-ell" data-fit-min="11" id="final-name-p1">Player 1</div>
             <div class="final-tokens" id="final-tokens-p1">10 🪙</div>
           </div>
           <div class="final-divider">vs</div>
           <div class="final-player loser" id="final-p2">
-            <div class="final-name" id="final-name-p2">Player 2</div>
+            <div class="final-name fit fit-ell" data-fit-min="11" id="final-name-p2">Player 2</div>
             <div class="final-tokens" id="final-tokens-p2">0 🪙</div>
           </div>
         </div>
@@ -316,7 +316,6 @@
             <span>1</span>
             <span>10</span>
           </div>
-          <p class="setting-hint">Applies to the next new game.</p>
         </div>
 
         <!-- Vibration -->
@@ -407,7 +406,6 @@
             <button type="button" class="pill-btn" id="setting-skips-2" data-skips="2">2</button>
             <button type="button" class="pill-btn" id="setting-skips-3" data-skips="3">3</button>
           </div>
-          <p class="setting-hint">Applies to the next new game.</p>
         </div>
 
         <!-- Reset dare deck -->

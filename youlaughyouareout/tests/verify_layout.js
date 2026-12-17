@@ -66,6 +66,109 @@ class CDPClient {
   }
 }
 
+
+// ---------------------------------------------------------------------------
+// Short phones: every game screen keeps its main button inside the viewport, and
+// long names (16 wide letters, 8 emoji) never overflow the screen or their card.
+// ---------------------------------------------------------------------------
+const NAME_SETS = {
+  wide: ['WWWWWWWWWWWWWWWW', 'MMMMMMMMMMMMMMMM', 'Wolfgangamadeus!', 'ABCDEFGHIJKLMNOP'],
+  emoji: ['😀😀😀😀😀😀😀😀', '🎉🎉🎉🎉🎉🎉🎉🎉', '🦄🦄🦄🦄🦄🦄🦄🦄', '🍕🍕🍕🍕🍕🍕🍕🍕'],
+};
+const MIN_BOTTOM_GAP = 8; // breathing room between a button and the viewport bottom
+
+// Runs in the page. Returns problems for the active screen: buttons outside the
+// viewport, and elements sticking out of the viewport or their card.
+const inspectScreenScript = (ids, checkOverflow) => `(() => {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const out = { buttons: [], overflow: [], lines: [] };
+  ${JSON.stringify(ids)}.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || el.offsetParent === null) { out.buttons.push(id + ': missing or hidden'); return; }
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > vh - ${MIN_BOTTOM_GAP}) out.buttons.push(id + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom) + ' of ' + vh);
+  });
+  if (!${checkOverflow}) return out;
+  const screen = document.querySelector('.screen.active');
+  const nodes = [...screen.querySelectorAll('*'), ...document.querySelectorAll('#scoreboard:not(.hidden) *')];
+  const lineCount = (el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set(Array.from(range.getClientRects()).filter((q) => q.width > 0).map((q) => Math.round(q.top / 4))).size;
+  };
+  nodes.forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return;
+    const tag = el.id || el.className || el.tagName;
+    if (r.left < -0.5 || r.right > vw + 0.5) out.overflow.push(tag + ' outside viewport ' + Math.round(r.left) + '..' + Math.round(r.right));
+    const card = el.closest('.handoff-card, .result-card, .win-card, .final-score-box');
+    if (card && card !== el) {
+      const c = card.getBoundingClientRect();
+      if (r.left < c.left - 1 || r.right > c.right + 1) out.overflow.push(tag + ' outside its card ' + Math.round(r.left) + '..' + Math.round(r.right) + ' vs ' + Math.round(c.left) + '..' + Math.round(c.right));
+    }
+    const cs = getComputedStyle(el);
+    if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.textOverflow !== 'ellipsis') out.overflow.push(tag + ' content wider than its box (' + el.scrollWidth + ' > ' + el.clientWidth + ')');
+    if (el.classList.contains('token-coin') && lineCount(el) > 1) out.lines.push('pill wraps: ' + el.textContent);
+  });
+  ['handoff-joker-name', 'winner-name', 'question-target-name'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && el.offsetParent !== null && lineCount(el) > 1) out.lines.push(id + ' wraps onto ' + lineCount(el) + ' lines');
+  });
+  screen.querySelectorAll('.final-score-box:not(.list) .final-name, .final-name-text, .transfer-name, #transfer-from-name, #transfer-to-name, .laugh-toggle-name').forEach((el) => {
+    if (el.offsetParent !== null && lineCount(el) > 1) out.lines.push((el.id || el.className) + ' wraps onto ' + lineCount(el) + ' lines');
+  });
+  return out;
+})()`;
+
+async function verifyShortPhones(cdp) {
+  const viewports = [[360, 640], [360, 720], [360, 740], [360, 780], [393, 786], [412, 732], [412, 800], [390, 844], [412, 915]].map(([width, height]) => ({ width, height }));
+  for (const vp of viewports) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 2, mobile: true });
+    for (const count of [2, 3, 4]) {
+      for (const setName of Object.keys(NAME_SETS)) {
+        const names = NAME_SETS[setName].slice(0, count);
+        const tag = `${vp.width}x${vp.height} ${count}p ${setName}`;
+        const click = (id) => cdp.eval(`document.getElementById('${id}').click()`);
+        const inspect = async (screen, ids, checkOverflow) => {
+          await cdp.eval(settleScript());
+          const m = await cdp.eval(inspectScreenScript(ids, checkOverflow));
+          check(m.buttons.length === 0, `${tag} ${screen}: button outside the viewport: ${m.buttons.join('; ')}`);
+          check(m.overflow.length === 0, `${tag} ${screen}: overflow: ${m.overflow.slice(0, 4).join('; ')}`);
+          check(m.lines.length === 0, `${tag} ${screen}: wrapping: ${m.lines.join('; ')}`);
+        };
+        // One token each, so everyone who laughs goes out: the tallest result and win screens
+        await cdp.eval(`localStorage.clear(); window.__ylyo.init(); window.__ylyo.updateSettings({ timerDuration: 30, startingTokens: 1 }); window.__ylyo.switchScreen('setup'); document.getElementById('player-count-${count}').click();`);
+        await cdp.eval(names.map((n, i) => `(() => { const e = document.getElementById('input-p${i + 1}'); e.value = ${JSON.stringify(n)}; e.dispatchEvent(new Event('input')); })();`).join(''));
+        await inspect('setup', ['btn-start-game'], false);
+        const pills = await cdp.eval(`Array.from(document.querySelectorAll('#joker-pills .pill-btn')).filter((p) => p.offsetParent !== null).map((p) => ({ clipped: p.scrollWidth > p.clientWidth + 1, text: p.textContent, size: parseFloat(getComputedStyle(p).fontSize), min: parseFloat(p.getAttribute('data-fit-min')) }))`);
+        if (setName === 'wide') {
+          // Joker picker: a name shrinks to fit; it may only be cut with an ellipsis once the font has reached its minimum
+          const bad = pills.filter((p) => p.clipped && p.size > p.min + 0.01);
+          check(bad.length === 0, `${tag} setup: Joker picker clips before reaching the minimum font: ${bad.map((p) => p.text + ' ' + p.size).join(', ')}`);
+        }
+        await click('btn-start-game');
+        await inspect('handoff', ['btn-show-dare'], true);
+        await click('btn-show-dare');
+        await inspect('dare', ['btn-start-timer', 'btn-skip-dare'], false);
+        await click('btn-start-timer');
+        await inspect('timer', ['btn-done-early'], false);
+        await click('btn-done-early');
+        if (count === 2) {
+          await inspect('question', ['btn-answer-yes', 'btn-answer-no'], true);
+          await click('btn-answer-yes');
+        } else {
+          await inspect('question', ['btn-confirm-laughs', ...Array.from({ length: count - 1 }, (_, i) => 'laugh-toggle-' + (i + 1))], true);
+          for (let i = 1; i < count; i++) await click('laugh-toggle-' + i);
+          await click('btn-confirm-laughs');
+        }
+        await inspect('result', ['btn-next-round'], true);
+        await click('btn-next-round');
+        await inspect('win', ['btn-play-again', 'btn-new-game', 'btn-win-home'], true);
+      }
+    }
+  }
+}
+
 let failures = 0;
 function check(ok, message) {
   if (!ok) { failures += 1; console.log('  FAIL: ' + message); }
@@ -331,6 +434,9 @@ async function run() {
     check(winMetrics.count === 4, 'win: expected 4 rows');
     check(winMetrics.clipped === 0 && winMetrics.outside === 0 && winMetrics.small === 0, 'win: layout problem');
   }
+
+  console.log('\n=================== Short phones: buttons in view, long names ===================');
+  await verifyShortPhones(cdp);
 
   cdp.close();
   closeBrowser();

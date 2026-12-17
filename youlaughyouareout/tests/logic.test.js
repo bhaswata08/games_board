@@ -632,7 +632,9 @@ test('home screen resume button shows score and resumes game', () => {
   assert.strictEqual(app.getState().screen, 'home', 'Launch screen should be home');
   const resumeBtn = document.getElementById('btn-resume-game');
   assert(!resumeBtn.classList.contains('hidden'), 'Resume button must be visible on home screen');
-  assert(resumeBtn.textContent.includes('Ana 3') && resumeBtn.textContent.includes('2 Ben'), `Resume button must show score, got: ${resumeBtn.textContent}`);
+  const resumeText = resumeBtn.innerHTML.replace(/<[^>]*>/g, '');
+  assert(resumeText.includes('Ana 3') && resumeText.includes('2 Ben'), `Resume button must show score, got: ${resumeText}`);
+  assert(resumeBtn.innerHTML.includes('<span class="resume-entry">'), 'Each name and score pair sits in one unbreakable entry');
 
   app.resumeGame();
   assert.strictEqual(app.getState().screen, 'handoff');
@@ -906,9 +908,9 @@ test('resume button lists every player with tokens and marks out players', () =>
   delete require.cache[require.resolve('../assets/app.js')];
   require('../assets/app.js');
   const resumeHtml = el('btn-resume-game').innerHTML;
-  assert(resumeHtml.includes('<span class="resume-entry">A 3</span>'), resumeHtml);
-  assert(resumeHtml.includes('<span class="resume-entry">B out</span>'), resumeHtml);
-  assert(resumeHtml.includes('<span class="resume-entry">C 5</span>'), resumeHtml);
+  assert(resumeHtml.includes('<span class="resume-entry"><span class="resume-name">A</span> 3</span>'), resumeHtml);
+  assert(resumeHtml.includes('<span class="resume-entry"><span class="resume-name">B</span> out</span>'), resumeHtml);
+  assert(resumeHtml.includes('<span class="resume-entry"><span class="resume-name">C</span> 5</span>'), resumeHtml);
   app = freshApp();
   app.startNewGame(['Alice', 'Bob'], 0, 3);
   app.setState({ players: [
@@ -917,7 +919,7 @@ test('resume button lists every player with tokens and marks out players', () =>
   app.switchScreen('handoff');
   delete require.cache[require.resolve('../assets/app.js')];
   require('../assets/app.js');
-  assert.strictEqual(el('btn-resume-game').textContent, 'Resume: Alice 2 – 4 Bob ↩️');
+  assert.strictEqual(el('btn-resume-game').innerHTML.replace(/<[^>]*>/g, ''), 'Resume: Alice 2 – 4 Bob ↩️');
 });
 
 const toggle = (i) => el('laugh-toggles').children.find((c) => c.id === 'laugh-toggle-' + i);
@@ -1013,7 +1015,7 @@ test('win screen lists every player in ranking order with final tokens', () => {
   assert.deepStrictEqual(box.children.map((c) => c.children[0].children[0].textContent), ['A', 'B', 'C', 'D']);
   assert.deepStrictEqual(box.children.map((c) => c.children[1].textContent), ['6 🪙', '0 🪙', '0 🪙', '0 🪙']);
   assert.deepStrictEqual(box.children.map((c) => c.className), ['final-player winner', 'final-player loser', 'final-player loser', 'final-player loser']);
-  assert.strictEqual(plain(el('winner-name').innerHTML), 'A');
+  assert.strictEqual(el('winner-name').textContent, 'A');
   assert.strictEqual(el('win-reason').textContent, 'Last one standing!');
 });
 
@@ -1065,6 +1067,68 @@ test('handoff after a player goes out names only the players still in', () => {
   el('btn-next-round').click(); // joker skips C and lands on D
   assert.strictEqual(el('handoff-joker-name').textContent, 'D');
   assert.strictEqual(plain(el('handoff-target-name').innerHTML), 'A and B');
+});
+
+// Deck counter must not grow when drawn dares are re-read (resume, later draws)
+test('drawn dares are not re-added to the deck on reload or later draws', () => {
+  localStorage.clear();
+  const total = window.DARES_DATA.length;
+  ylyo.startNewGame(['Alice', 'Bob'], 0);
+  ylyo.showDare();
+  ylyo.skipDare();
+  const dare = ylyo.getState().currentDare;
+  const deckKey = 'ylyo_deck_v1';
+  assert.strictEqual(JSON.parse(localStorage.getItem(deckKey)).length, total - 2, 'Two draws leave total-2 dares');
+
+  // Cold launch, then resume: the deck must still hold total-2 dares
+  delete require.cache[require.resolve('../assets/app.js')];
+  require('../assets/app.js');
+  const app = window.__ylyo;
+  app.resumeGame();
+  assert.strictEqual(app.getState().currentDare.id, dare.id, 'Same dare after resume');
+  assert.strictEqual(app.getDeck().length, total - 2, 'Resume must not re-add the drawn dare');
+  assert(!app.getDeck().some((d) => d.id === dare.id), 'Drawn dare must stay out of the deck');
+  assert.strictEqual(/(\d+) remaining/.exec(document.getElementById('deck-count').textContent)[1], String(total - 2));
+
+  // A later draw takes exactly one more dare
+  app.showDare();
+  assert.strictEqual(app.getDeck().length, total - 3, 'Next draw removes exactly one dare');
+});
+
+// Question screen heading depends on how the round ended, also after a resume
+test('question screen says Time\'s Up for a timeout and a different line after Done Early', () => {
+  localStorage.clear();
+  delete require.cache[require.resolve('../assets/app.js')];
+  require('../assets/app.js');
+  const fresh = window.__ylyo;
+  fresh.startNewGame(['Alice', 'Bob'], 0);
+  fresh.showDare();
+  fresh.startTimer();
+  document.getElementById('btn-done-early').click(); // the real Done Early handler
+  const icon = () => document.getElementById('question-icon').textContent;
+  assert(!icon().includes("Time's Up"), 'Done Early must not say Time\'s Up, got: ' + icon());
+  assert.strictEqual(fresh.getState().endedEarly, true);
+
+  delete require.cache[require.resolve('../assets/app.js')];
+  require('../assets/app.js');
+  window.__ylyo.resumeGame();
+  assert.strictEqual(window.__ylyo.getState().screen, 'question');
+  assert(!icon().includes("Time's Up"), 'Resumed early finish keeps its wording, got: ' + icon());
+
+  window.__ylyo.finishTimer();
+  assert(icon().includes("Time's Up"), 'A natural timeout says Time\'s Up');
+  // A click event passed as the argument is not an early finish
+  window.__ylyo.finishTimer({ type: 'click' });
+  assert(icon().includes("Time's Up"), 'An event argument must not count as early');
+
+  // Old saves have no endedEarly field
+  const saved = JSON.parse(localStorage.getItem('ylyo_game_state_v1'));
+  delete saved.endedEarly;
+  localStorage.setItem('ylyo_game_state_v1', JSON.stringify(saved));
+  delete require.cache[require.resolve('../assets/app.js')];
+  require('../assets/app.js');
+  window.__ylyo.resumeGame();
+  assert(icon().includes("Time's Up"), 'Old saves default to Time\'s Up');
 });
 
 console.log(`\nResults: ${passedTests} / ${totalTests} tests passed.`);

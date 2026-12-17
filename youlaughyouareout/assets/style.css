@@ -308,6 +308,7 @@ html, body {
 .sublabel {
   font-size: 0.8rem;
   color: var(--text-muted);
+  margin-top: 5px;
   margin-bottom: 8px;
 }
 
@@ -1362,7 +1363,7 @@ html, body {
 }
 
 /* Short phones: tighten setup, dare, settings and button spacing so everything fits cleanly */
-@media (max-height: 820px) {
+@media (max-height: 860px) {
   .hero { padding: 2px 0 6px; }
   .hero-icon-bounce { font-size: 2rem; }
   .game-title { font-size: 1.65rem; margin-top: 2px; }
@@ -1373,7 +1374,7 @@ html, body {
   .joker-select-group { margin-top: 0; }
   .player-count-group { margin-top: 0; }
   .label-heading { font-size: 0.85rem; }
-  .sublabel { font-size: 0.72rem; margin-bottom: 4px; }
+  .sublabel { font-size: 0.72rem; margin-top: 3px; margin-bottom: 4px; }
   .pill-btn { padding: 7px 8px; font-size: 0.85rem; }
   .rules-summary { padding: 6px 10px; gap: 3px; }
   .rule-item { font-size: 0.74rem; line-height: 1.25; }
@@ -1528,7 +1529,7 @@ html, body {
 #screen-setup.multi .btn-large { min-height: 48px; padding: 12px 18px; font-size: 1.1rem; }
 
 /* 3-4 players on short phones: heavier compaction so Start Game stays on screen */
-@media (max-height: 820px) {
+@media (max-height: 860px) {
   #screen-setup.multi .hero-icon-bounce { display: none; }
   #screen-setup.multi .game-title { font-size: 1.5rem; }
   #screen-setup.multi .tagline { display: none; }
@@ -1622,11 +1623,15 @@ html, body {
 .result-card.dense .result-out { margin-top: 6px; }
 .result-card.dense .result-out-line { font-size: 1.05rem; }
 
-/* Hyphenated names stay on one line */
-.nb { white-space: nowrap; }
-#winner-name { overflow-wrap: anywhere; }
-/* Winner words stay whole unless one is wider than the card, then it breaks */
-.nb-fit { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+/* Names inside a sentence stay whole on one line; a name wider than the line is cut with an ellipsis */
+.nb {
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
 
 /* Home Resume button with 3-4 players: title, then one entry per player */
 #btn-resume-game .resume-title { display: block; }
@@ -1640,3 +1645,115 @@ html, body {
   font-weight: 700;
 }
 #btn-resume-game .resume-entry { white-space: nowrap; }
+
+/* Fit-to-width labels (see fitText in app.js): one line, font shrinks to data-fit-min,
+   then an ellipsis (fit-ell) or a balanced wrap (headings) */
+.fit { white-space: nowrap; min-width: 0; }
+.fit.fit-ell { overflow: hidden; text-overflow: ellipsis; }
+.fit.fit-wrap { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+.prompt-player-name { width: 100%; max-width: 100%; text-align: center; }
+.winner-title { width: 100%; max-width: 100%; }
+#winner-name { display: inline-block; max-width: 100%; vertical-align: bottom; }
+.wins-word { display: inline-block; }
+#question-target-name { display: inline-block; max-width: 100%; vertical-align: bottom; }
+.fit-comma::after { content: ','; color: var(--text-main); }
+.pill-selector .pill-btn { min-width: 0; }
+.pill-btn.fit { transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
+.joker-pills .pill-btn { padding-left: 6px; padding-right: 6px; }
+
+/* Result names and token pills */
+.transfer-from, .transfer-to { flex: 1 1 0; min-width: 0; }
+.transfer-from .fit, .transfer-to .fit { display: block; max-width: 100%; text-align: center; }
+.token-coin { white-space: nowrap; flex-shrink: 0; }
+.transfer-arrow { flex-shrink: 0; }
+
+/* Win: two-player score box columns share the width and keep names on one line */
+.final-score-box { gap: 12px; padding: 16px 16px; }
+.final-score-box:not(.list) .final-player { flex: 1 1 0; min-width: 0; }
+.final-score-box:not(.list) .final-name { max-width: 100%; text-align: center; }
+
+/* Home Resume button: a "name score" pair never splits, the line wraps only between pairs */
+#btn-resume-game .resume-line { display: block; min-width: 0; max-width: 100%; text-align: center; line-height: 1.35; }
+#btn-resume-game .resume-entry { display: inline-flex; max-width: 100%; min-width: 0; gap: 0.3em; white-space: nowrap; }
+#btn-resume-game .resume-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Result and win screens: tighter from 860px down, so the tallest result (three laughers who all go out) keeps Next Round on screen */
+@media (max-height: 860px) {
+  /* Result */
+  .result-card { padding: 14px 16px; }
+  .result-icon { font-size: 3rem; margin-bottom: 4px; }
+  .result-headline { font-size: 1.7rem; margin-bottom: 10px; }
+  .token-transfer-animation { margin-bottom: 12px; }
+  .result-card.dense { padding-top: 8px; padding-bottom: 8px; }
+  .result-card.dense .result-icon { font-size: 2.2rem; margin-bottom: 0; }
+  .result-card.dense .result-headline { font-size: 1.4rem; margin-bottom: 6px; }
+  .result-card.dense .token-transfer-animation { margin-bottom: 6px; }
+  .result-card.dense .token-transfer-animation.multi { gap: 4px; }
+  .token-transfer-animation.multi .transfer-from { row-gap: 4px; }
+  .token-transfer-animation.multi .transfer-from .token-coin { padding: 2px 12px; font-size: 1.1rem; }
+  .result-card.dense .result-desc { font-size: 0.9rem; line-height: 1.3; }
+  .result-card.dense .result-out { margin-top: 4px; }
+  .result-card.dense .result-out-line { font-size: 0.95rem; }
+
+  /* Win */
+  .win-card { padding: 12px 16px; }
+  .trophy-bounce { font-size: 3rem; margin-bottom: 2px; }
+  .win-tag { margin-bottom: 8px; }
+  .win-subtitle { font-size: 1rem; margin-bottom: 12px; }
+  .final-score-box.list { gap: 4px; padding: 8px 14px; }
+
+/* 4-player setup: drop the title once the form no longer fits below 760px */
+@media (max-height: 760px) {
+  #screen-setup.multi .hero { display: none; }
+}
+
+/* Short phones (360x640): keep every main button on screen without scrolling */
+@media (max-height: 700px) {
+  .app-container { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .screen { padding-bottom: 4px; }
+  .scoreboard { padding: 6px 8px; margin-bottom: 6px; }
+  .bottom-actions { padding-top: 6px; gap: 6px; }
+  .btn-large { min-height: 48px; padding: 10px 18px; }
+
+  /* 3-4 players: one line per player (name left, tokens right); the Joker/OUT tab stays */
+  .scoreboard.compact { gap: 12px 8px; padding: 12px 8px 6px; }
+  .scoreboard.compact .score-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 6px;
+    padding: 3px 8px;
+  }
+  .scoreboard.compact .token-row { display: none; }
+  .scoreboard.compact .player-header { min-height: 20px; }
+  .scoreboard.compact .card-footer { min-height: 0; }
+  .scoreboard.compact .token-count { font-size: 0.85rem; font-weight: 800; color: var(--text-main); }
+  .scoreboard.compact .token-count span:last-child { display: none; }
+  .scoreboard.compact .token-count::after { content: ' 🪙'; }
+
+  /* Setup: no hero, no rules recap */
+  #screen-setup .hero-icon-bounce,
+  #screen-setup .tagline,
+  #screen-setup .rules-summary,
+  #screen-setup .sublabel { display: none; }
+  #screen-setup .hero { padding: 0 0 4px; }
+  #screen-setup .game-title { font-size: 1.4rem; }
+  #screen-setup.multi .hero { display: none; }
+  #screen-setup .setup-card { padding: 10px 12px; gap: 6px; margin: 2px 0; }
+  #screen-setup .joker-select-group { margin-top: 4px; }
+  #screen-setup .joker-pills .pill-btn { min-height: 44px; }
+
+  /* Handoff */
+  .handoff-card { padding: 14px 16px; }
+  .secret-shield { font-size: 2.6rem; margin-bottom: 6px; }
+  .joker-banner { margin-bottom: 8px; }
+  .prompt-player-name { margin-bottom: 8px; }
+  .handoff-instruction { font-size: 1.05rem; line-height: 1.4; }
+
+  /* Timer and question */
+  .question-header { padding: 8px 0; }
+  .question-title { font-size: 1.6rem; }
+  .choice-container { gap: 10px; }
+
+}
+}

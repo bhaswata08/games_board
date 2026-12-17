@@ -28,7 +28,7 @@ window.DARES_DATA = [
   {
     "id": 153,
     "category": "Movement",
-    "text": "Escort the other player to an imaginary VIP area while protecting them from completely fictional paparazzi."
+    "text": "Escort one watcher to an imaginary VIP area while protecting them from completely fictional paparazzi."
   },
   {
     "id": 13,
@@ -63,7 +63,7 @@ window.DARES_DATA = [
   {
     "id": 23,
     "category": "Movement",
-    "text": "Do a victory lap around the other player as if you just solved world hunger."
+    "text": "Do a victory lap around your audience as if you just solved world hunger."
   },
   {
     "id": 24,
@@ -118,7 +118,7 @@ window.DARES_DATA = [
   {
     "id": 209,
     "category": "Movement",
-    "text": "Try to sneak out of a boring party while making constant eye contact with the other player."
+    "text": "Try to sneak out of a boring party while making constant eye contact with your audience."
   },
   {
     "id": 210,
@@ -163,12 +163,12 @@ window.DARES_DATA = [
   {
     "id": 158,
     "category": "Animals",
-    "text": "Be a carrier pigeon delivering an urgent message to the other player."
+    "text": "Be a carrier pigeon delivering an urgent message to one of the watchers."
   },
   {
     "id": 41,
     "category": "Animals",
-    "text": "Be a majestic eagle showing off for the other player."
+    "text": "Be a majestic eagle showing off for your audience."
   },
   {
     "id": 42,
@@ -183,7 +183,7 @@ window.DARES_DATA = [
   {
     "id": 160,
     "category": "Animals",
-    "text": "Act like a cat trying to convince the other player that you have never once been fed in your entire life."
+    "text": "Act like a cat trying to convince your audience that you have never once been fed in your entire life."
   },
   {
     "id": 46,
@@ -203,7 +203,7 @@ window.DARES_DATA = [
   {
     "id": 212,
     "category": "Animals",
-    "text": "Be a gorilla who meets a rival gorilla. Beat your chest at them."
+    "text": "Be a gorilla who meets a rival gorilla. Beat your chest at your audience."
   },
   {
     "id": 213,
@@ -218,7 +218,7 @@ window.DARES_DATA = [
   {
     "id": 215,
     "category": "Animals",
-    "text": "Be a mosquito trying to annoy the other player without getting swatted."
+    "text": "Be a mosquito trying to annoy your audience without getting swatted."
   },
   {
     "id": 216,
@@ -228,42 +228,42 @@ window.DARES_DATA = [
   {
     "id": 51,
     "category": "Interaction",
-    "text": "Sell the other player a single sock like it is a $2,000,000 luxury hypercar."
+    "text": "Sell your audience a single sock like it is a $2,000,000 luxury hypercar."
   },
   {
     "id": 52,
     "category": "Interaction",
-    "text": "Narrate the other player's facial expressions like a dramatic wildlife documentary."
+    "text": "Narrate everyone's facial expressions like a dramatic wildlife documentary."
   },
   {
     "id": 53,
     "category": "Interaction",
-    "text": "Interview the other player's right thumb as if it is an A-list movie star."
+    "text": "Interview a watcher's right thumb as if it is an A-list movie star."
   },
   {
     "id": 54,
     "category": "Interaction",
-    "text": "Bow deeply and treat the other player like absolute royalty who just dropped a napkin."
+    "text": "Bow deeply and treat one watcher like absolute royalty who just dropped a napkin."
   },
   {
     "id": 161,
     "category": "Interaction",
-    "text": "Interview the other player as a hostile talk-show host who keeps getting their name wrong."
+    "text": "Interview a watcher as a hostile talk-show host who keeps getting their name wrong."
   },
   {
     "id": 162,
     "category": "Interaction",
-    "text": "Deliver a passionate courtroom defense arguing that the other player is 100% innocent of eating the last cookie."
+    "text": "Deliver a passionate courtroom defense arguing that one watcher is 100% innocent of eating the last cookie."
   },
   {
     "id": 58,
     "category": "Interaction",
-    "text": "Pitch a terrible invention to the other player as if they are a shark on Shark Tank."
+    "text": "Pitch a terrible invention to your audience as if they are sharks on Shark Tank."
   },
   {
     "id": 59,
     "category": "Interaction",
-    "text": "Offer the other player an invisible cup of tea and describe the ridiculous flavor notes."
+    "text": "Offer each watcher an invisible cup of tea and describe the ridiculous flavor notes."
   },
   {
     "id": 60,
@@ -273,122 +273,122 @@ window.DARES_DATA = [
   {
     "id": 62,
     "category": "Interaction",
-    "text": "Act like the other player's personal hype-man, hyping up every tiny move they make."
+    "text": "Act like a watcher's personal hype-man, hyping up every tiny move they make."
   },
   {
     "id": 63,
     "category": "Interaction",
-    "text": "Pretend the other player is a famous wax statue and marvel at the craftsmanship."
+    "text": "Pretend a watcher is a famous wax statue and marvel at the craftsmanship."
   },
   {
     "id": 64,
     "category": "Interaction",
-    "text": "Cast a long, elaborate wizard spell on the other player, then react to what it actually did."
+    "text": "Cast a long, elaborate wizard spell on a watcher, then react to what it actually did."
   },
   {
     "id": 65,
     "category": "Interaction",
-    "text": "Challenge the other player to an imaginary duel with invisible 10-foot swords."
+    "text": "Challenge one watcher to an imaginary duel with invisible 10-foot swords."
   },
   {
     "id": 66,
     "category": "Interaction",
-    "text": "Read the other player's palm and tell them their future."
+    "text": "Read a watcher's palm and tell them their future."
   },
   {
     "id": 67,
     "category": "Interaction",
-    "text": "Act like a fashion critic roasting the other player's imaginary couture outfit."
+    "text": "Act like a fashion critic roasting a watcher's imaginary couture outfit."
   },
   {
     "id": 163,
     "category": "Interaction",
-    "text": "Be a fancy sommelier serving the other player a glass of tap water."
+    "text": "Be a fancy sommelier serving your audience a glass of tap water."
   },
   {
     "id": 70,
     "category": "Interaction",
-    "text": "Act as the other player's secret bodyguard guarding them against imaginary danger."
+    "text": "Act as a watcher's secret bodyguard guarding them against imaginary danger."
   },
   {
     "id": 71,
     "category": "Interaction",
-    "text": "Whisper an intense conspiracy theory directly to the other player."
+    "text": "Whisper an intense conspiracy theory directly to one of the watchers."
   },
   {
     "id": 73,
     "category": "Interaction",
-    "text": "Ask the other player for an autograph on your forearm and scream like a superfan."
+    "text": "Ask a watcher for an autograph on your forearm and scream like a superfan."
   },
   {
     "id": 74,
     "category": "Interaction",
-    "text": "Politely demand a refund from the other player for the last 5 minutes of conversation."
+    "text": "Politely demand a refund from your audience for the last 5 minutes of conversation."
   },
   {
     "id": 217,
     "category": "Interaction",
-    "text": "You're a mean diner waitress. Ask the other player what they want, then shout their order to the kitchen while insulting them."
+    "text": "You're a mean diner waitress. Ask a watcher what they want, then shout their order to the kitchen while insulting them."
   },
   {
     "id": 218,
     "category": "Interaction",
-    "text": "Do an impersonation of the other player."
+    "text": "Do an impersonation of one of the watchers."
   },
   {
     "id": 219,
     "category": "Interaction",
-    "text": "You're on a cooking show, and the dish is the other player. Season them, cook them, taste them and critique the flavor."
+    "text": "You're on a cooking show, and the dish is one of the watchers. Season them, cook them, taste them and critique the flavor."
   },
   {
     "id": 220,
     "category": "Interaction",
-    "text": "Try to sell the other player their own hand back to them."
+    "text": "Try to sell a watcher their own hand back to them."
   },
   {
     "id": 221,
     "category": "Interaction",
-    "text": "Describe the color red to the other player, who refuses to believe you."
+    "text": "Describe the color red to your audience, who refuses to believe you."
   },
   {
     "id": 222,
     "category": "Interaction",
-    "text": "Try to seduce the other player using the worst dance moves imaginable while keeping intense eye contact."
+    "text": "Try to seduce one watcher using the worst dance moves imaginable while keeping intense eye contact."
   },
   {
     "id": 223,
     "category": "Interaction",
-    "text": "Apologize profusely to the other player for something horrible you did, without ever saying what it was. Get more suspicious as you go."
+    "text": "Apologize profusely to your audience for something horrible you did, without ever saying what it was. Get more suspicious as you go."
   },
   {
     "id": 224,
     "category": "Interaction",
-    "text": "Sing an intensely romantic love ballad to the other player using completely random, unromantic words."
+    "text": "Sing an intensely romantic love ballad to one watcher using completely random, unromantic words."
   },
   {
     "id": 225,
     "category": "Interaction",
-    "text": "The other player picks a topic they know a lot about. Give a confident TED Talk on it."
+    "text": "A watcher picks a topic they know a lot about. Give a confident TED Talk on it."
   },
   {
     "id": 226,
     "category": "Interaction",
-    "text": "Teach the other player a skill you have just invented."
+    "text": "Teach your audience a skill you have just invented."
   },
   {
     "id": 227,
     "category": "Interaction",
-    "text": "Compliment the other player, but make it sound like a threat."
+    "text": "Compliment a watcher, but make it sound like a threat."
   },
   {
     "id": 228,
     "category": "Interaction",
-    "text": "Act like you are secretly terrified of the other player."
+    "text": "Act like you are secretly terrified of your audience."
   },
   {
     "id": 229,
     "category": "Interaction",
-    "text": "Act like you are trying to hide something massive from the other player."
+    "text": "Act like you are trying to hide something massive from your audience."
   },
   {
     "id": 230,
@@ -398,7 +398,7 @@ window.DARES_DATA = [
   {
     "id": 231,
     "category": "Interaction",
-    "text": "Mirror everything the other player does, just slightly exaggerated."
+    "text": "Mirror everything one watcher does, just slightly exaggerated."
   },
   {
     "id": 76,
@@ -408,7 +408,7 @@ window.DARES_DATA = [
   {
     "id": 167,
     "category": "Vocal",
-    "text": "Narrate the other player's existence like a nature documentary host, but you may only whisper."
+    "text": "Narrate a watcher's existence like a nature documentary host, but you may only whisper."
   },
   {
     "id": 84,
@@ -493,7 +493,7 @@ window.DARES_DATA = [
   {
     "id": 103,
     "category": "Scenarios",
-    "text": "Pretend you are a mannequin that comes alive only when the other player blinks."
+    "text": "Pretend you are a mannequin that comes alive only when a watcher blinks."
   },
   {
     "id": 108,
@@ -508,7 +508,7 @@ window.DARES_DATA = [
   {
     "id": 114,
     "category": "Scenarios",
-    "text": "You're an archaeologist who has just made the greatest discovery in history. Present it to the other player."
+    "text": "You're an archaeologist who has just made the greatest discovery in history. Present it to your audience."
   },
   {
     "id": 115,
@@ -553,7 +553,7 @@ window.DARES_DATA = [
   {
     "id": 241,
     "category": "Scenarios",
-    "text": "Be an escape-room host watching the other player ignore the only obvious clue."
+    "text": "Be an escape-room host watching your audience ignore the only obvious clue."
   },
   {
     "id": 242,
@@ -583,7 +583,7 @@ window.DARES_DATA = [
   {
     "id": 176,
     "category": "Facial",
-    "text": "React with mounting horror as the other player slowly confesses something unforgivable."
+    "text": "React with mounting horror as a watcher slowly confesses something unforgivable."
   },
   {
     "id": 131,
@@ -598,12 +598,12 @@ window.DARES_DATA = [
   {
     "id": 178,
     "category": "Facial",
-    "text": "Give the other player a look of profound betrayal because they took the comfortable chair."
+    "text": "Give a watcher a look of profound betrayal because they took the comfortable chair."
   },
   {
     "id": 139,
     "category": "Facial",
-    "text": "Give the other player 5 distinct varieties of theatrical 'knowing winks'."
+    "text": "Give your audience 5 distinct varieties of theatrical 'knowing winks'."
   },
   {
     "id": 141,

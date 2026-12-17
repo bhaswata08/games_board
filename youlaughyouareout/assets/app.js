@@ -9,6 +9,9 @@
 
   // Storage Keys
   const STORAGE_KEY_DECK = 'ylyo_deck_v1';
+  // Ids of every dare the deck has already accounted for (in the deck or drawn).
+  // Lets getDeck() tell a newly added dare from one that was drawn and discarded.
+  const STORAGE_KEY_DECK_KNOWN = 'ylyo_deck_known_v1';
   const STORAGE_KEY_GAME = 'ylyo_game_state_v1';
   const STORAGE_KEY_SETTINGS = 'ylyo_settings_v1';
 
@@ -99,6 +102,7 @@
   const timerSeconds = document.getElementById('timer-seconds');
   const timerStatus = document.getElementById('timer-status');
   const timerDareText = document.getElementById('timer-dare-text');
+  const questionIcon = document.getElementById('question-icon');
   const btnDoneEarly = document.getElementById('btn-done-early');
 
   // Question screen
@@ -490,13 +494,17 @@
             }
           }
 
-          // Add new dares that are not yet in the deck
-          const newDares = allDares.filter((d) => !existingIds.has(d.id));
+          // Add dares that are new to the game. Drawn dares are missing from the deck
+          // on purpose, so only ids never seen before count. A save from before the
+          // known-id list existed treats every missing id as new, once.
+          const known = loadKnownDareIds();
+          const newDares = allDares.filter((d) => !existingIds.has(d.id) && (!known || !known.has(d.id)));
           if (newDares.length > 0) {
             migratedDeck.unshift(...shuffle(newDares));
           }
 
           if (migratedDeck.length > 0) {
+            saveKnownDareIds(allDares);
             saveDeck(migratedDeck);
             return migratedDeck;
           }
@@ -506,8 +514,30 @@
       console.error('Error reading deck from storage', e);
     }
     const freshDeck = shuffle(allDares);
+    saveKnownDareIds(allDares);
     saveDeck(freshDeck);
     return freshDeck;
+  }
+
+  function loadKnownDareIds() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_DECK_KNOWN);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return new Set(parsed);
+      }
+    } catch (e) {
+      console.error('Error reading known dares from storage', e);
+    }
+    return null;
+  }
+
+  function saveKnownDareIds(dares) {
+    try {
+      localStorage.setItem(STORAGE_KEY_DECK_KNOWN, JSON.stringify(dares.map((d) => d.id)));
+    } catch (e) {
+      console.error('Error saving known dares to storage', e);
+    }
   }
 
   function saveDeck(deck) {
@@ -548,6 +578,7 @@
 
   function resetDeck() {
     const freshDeck = shuffle(getDaresSource());
+    saveKnownDareIds(freshDeck);
     saveDeck(freshDeck);
     return freshDeck;
   }
@@ -647,11 +678,14 @@
     if (saved && saved.screen && saved.screen !== 'home' && saved.screen !== 'setup' && saved.screen !== 'win' && activeCount >= 2) {
       btnResumeGame.classList.remove('hidden');
       const ps = saved.players;
+      const nameHtml = (name) => `<span class="resume-name">${escapeHtml(name)}</span>`;
       if (ps.length === 2) {
-        btnResumeGame.textContent = `Resume: ${ps[0].name} ${ps[0].tokens} – ${ps[1].tokens} ${ps[1].name} ↩️`;
+        // "name score" pairs never split; the line wraps only between pairs
+        const pair = (name, score, scoreFirst) => `<span class="resume-entry">${scoreFirst ? `${score} ${nameHtml(name)}` : `${nameHtml(name)} ${score}`}</span>`;
+        btnResumeGame.innerHTML = `<span class="resume-line">Resume: ${pair(ps[0].name, ps[0].tokens)} – ${pair(ps[1].name, ps[1].tokens, true)} ↩️</span>`;
       } else {
         // Two lines: the title, then one unbreakable "name score" entry per player
-        const entries = ps.map((p) => `<span class="resume-entry">${escapeHtml(p.name)} ${p.outRound === null ? p.tokens : 'out'}</span>`).join('');
+        const entries = ps.map((p) => `<span class="resume-entry">${nameHtml(p.name)} ${p.outRound === null ? p.tokens : 'out'}</span>`).join('');
         btnResumeGame.innerHTML = `<span class="resume-title">Resume ↩️</span><span class="resume-list">${entries}</span>`;
       }
     } else {
@@ -662,6 +696,37 @@
   // -------------------------------------------------------------
   // UI Rendering & Navigation
   // -------------------------------------------------------------
+  // Fit-to-width labels: elements with class "fit" shrink their font until the text
+  // fits on one line, down to data-fit-min px (default 12). Class "fit-ell" then
+  // ellipsizes what still does not fit; without it the text wraps (balanced) instead.
+  function fitText(el) {
+    el.style.fontSize = '';
+    el.classList.remove('fit-wrap');
+    if (el.offsetParent === null) return;
+    const cs = window.getComputedStyle(el);
+    const base = parseFloat(cs.fontSize);
+    const min = Math.min(base, parseFloat(el.getAttribute('data-fit-min')) || 12);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    let size = base;
+    for (let pass = 0; pass < 4; pass++) {
+      const avail = el.clientWidth - padX;
+      const need = el.scrollWidth - padX;
+      if (need <= avail + 0.5 || avail <= 0) break;
+      size = Math.max(min, size * (avail / need) * 0.99);
+      el.style.fontSize = size + 'px';
+      if (size <= min) break;
+    }
+    if (el.scrollWidth > el.clientWidth + 0.5 && !el.classList.contains('fit-ell')) {
+      el.classList.add('fit-wrap');
+    }
+  }
+
+  function fitAll() {
+    if (typeof document.querySelectorAll !== 'function') return;
+    document.querySelectorAll('.fit').forEach(fitText);
+  }
+  if (typeof window.addEventListener === 'function') window.addEventListener('resize', fitAll);
+
   function switchScreen(screenName) {
     state.screen = screenName;
     saveGameState();
@@ -693,6 +758,7 @@
     if (screenName === 'setup' || screenName === 'dare') {
       updateSettingsUI();
     }
+    fitAll();
   }
 
   // Draws up to maxCoins coins, then a "+N" label for the rest.
@@ -780,10 +846,11 @@
 
   // Same list as joinNames, but each name is an unbreakable span so a hyphenated
   // name never splits across lines.
+  // The comma sits inside the span so it never starts a line of its own.
   function joinNamesHtml(names) {
-    const wrapped = names.map((n) => `<span class="nb">${escapeHtml(n)}</span>`);
+    const wrapped = names.map((n, i) => `<span class="nb">${escapeHtml(n)}${i < names.length - 2 ? ',' : ''}</span>`);
     if (wrapped.length <= 1) return wrapped.join('');
-    return wrapped.slice(0, -1).join(', ') + ' and ' + wrapped[wrapped.length - 1];
+    return wrapped.slice(0, -1).join(' ') + ' and ' + wrapped[wrapped.length - 1];
   }
 
   // "A", "A and B", "A, B and C"
@@ -955,8 +1022,11 @@
     }
   }
 
-  function finishTimer() {
+  // early is true only when the Joker tapped "Done Early"; the Done Early click
+  // handler below passes it explicitly so a DOM event is never mistaken for it.
+  function finishTimer(early) {
     clearInterval(timerInterval);
+    state.endedEarly = early === true;
     renderQuestion();
     switchScreen('question');
   }
@@ -971,6 +1041,7 @@
   function renderQuestion() {
     const watchers = getWatcherIndices();
     const multi = watchers.length > 1;
+    if (questionIcon) questionIcon.textContent = state.endedEarly === true ? '👍 Dare Done!' : "⏱️ Time's Up!";
     if (questionTargetName) questionTargetName.textContent = joinNames(getWatcherNames());
     setClass(questionBinary, 'hidden', multi);
     setClass(questionTitleBinary, 'hidden', multi);
@@ -988,7 +1059,7 @@
       btn.className = 'laugh-toggle';
       btn.setAttribute('type', 'button');
       btn.setAttribute('aria-pressed', 'false');
-      btn.innerHTML = `<span class="laugh-toggle-emoji">😂</span><span class="laugh-toggle-name">${escapeHtml(state.players[i].name)}</span>`;
+      btn.innerHTML = `<span class="laugh-toggle-emoji">😂</span><span class="laugh-toggle-name fit fit-ell" data-fit-min="12">${escapeHtml(state.players[i].name)}</span>`;
       btn.addEventListener('click', () => {
         const on = btn.getAttribute('aria-pressed') !== 'true';
         btn.setAttribute('aria-pressed', String(on));
@@ -1032,10 +1103,10 @@
       setClass(transferAnim, 'multi', n > 1);
       if (transferFrom) {
         transferFrom.innerHTML = n > 1
-          ? names.map((nm) => `<span class="transfer-name">${escapeHtml(nm)}</span><div class="token-coin minus">-1 🪙</div>`).join('')
-          : `<span id="transfer-from-name">${escapeHtml(laughNames)}</span><div class="token-coin minus">-1 🪙</div>`;
+          ? names.map((nm) => `<span class="transfer-name fit fit-ell">${escapeHtml(nm)}</span><div class="token-coin minus">-1 🪙</div>`).join('')
+          : `<span class="fit fit-ell" id="transfer-from-name">${escapeHtml(laughNames)}</span><div class="token-coin minus">-1 🪙</div>`;
       }
-      if (transferTo) transferTo.innerHTML = `<span id="transfer-to-name">${escapeHtml(jokerName)}</span><div class="token-coin plus">+${n} 🪙</div>`;
+      if (transferTo) transferTo.innerHTML = `<span class="fit fit-ell" id="transfer-to-name">${escapeHtml(jokerName)}</span><div class="token-coin plus">+${n} 🪙</div>`;
       if (resultDesc) resultDesc.innerHTML = `${joinNamesHtml([jokerName])} steals ${n === 1 ? '1 Laugh Token' : n + ' Laugh Tokens'} from ${joinNamesHtml(names)}!`;
     } else {
       // Straight face: no transfer, hide transfer animation
@@ -1101,7 +1172,7 @@
     const winner = state.players[winnerIndex].name;
     state.winner = winner;
 
-    if (winnerName) winnerName.innerHTML = winner.split(/(\s+)/).map((w) => (/^\s+$/.test(w) ? w : `<span class="nb-fit">${escapeHtml(w)}</span>`)).join('');
+    if (winnerName) winnerName.textContent = winner;
 
     if (state.players.length === 2) {
       const loser = state.players[ranking[1]].name;
@@ -1130,7 +1201,8 @@
           const nm = document.createElement('div');
           nm.className = 'final-name';
           const nmText = document.createElement('span');
-          nmText.className = 'final-name-text';
+          nmText.className = 'final-name-text fit fit-ell';
+          nmText.setAttribute('data-fit-min', '11');
           nmText.textContent = state.players[i].name;
           nm.appendChild(nmText);
           if (tied) {
@@ -1234,6 +1306,7 @@
     });
     setClass(jokerPillsEl, 'multi', n > 2);
     setClass(document.getElementById('screen-setup'), 'multi', n > 2);
+    fitAll();
   }
 
   Object.keys(countButtons).forEach((k) => {
@@ -1253,6 +1326,7 @@
     if (!input) return;
     input.addEventListener('input', () => {
       if (setupPills[i]) setupPills[i].textContent = input.value.trim() || `Player ${i + 1}`;
+      fitAll();
     });
   });
 
@@ -1446,7 +1520,7 @@
   if (btnShowDare) btnShowDare.addEventListener('click', showDare);
   if (btnSkipDare) btnSkipDare.addEventListener('click', skipDare);
   if (btnStartTimer) btnStartTimer.addEventListener('click', startTimer);
-  if (btnDoneEarly) btnDoneEarly.addEventListener('click', finishTimer);
+  if (btnDoneEarly) btnDoneEarly.addEventListener('click', () => finishTimer(true));
 
   if (btnAnswerYes) btnAnswerYes.addEventListener('click', () => handleAnswer(getWatcherIndices()));
   if (btnConfirmLaughs) btnConfirmLaughs.addEventListener('click', confirmLaughs);
