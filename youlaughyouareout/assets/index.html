@@ -192,13 +192,15 @@
     <section id="screen-question" class="screen">
       <div class="question-header">
         <div class="question-icon">⏱️ Time's Up!</div>
-        <h2 class="question-title">
+        <h2 class="question-title" id="question-title-binary">
           <span class="highlight" id="question-target-name">Player 2</span>, did you laugh?
         </h2>
-        <p class="question-subtitle">Joker, hand the phone over. No peeking at the answer!</p>
+        <p class="question-subtitle" id="question-subtitle-binary">Joker, hand the phone over. No peeking at the answer!</p>
+        <h2 class="question-title hidden" id="question-title-multi">Who laughed?</h2>
+        <p class="question-subtitle hidden" id="question-subtitle-multi">Tap everyone who cracked, then confirm.</p>
       </div>
 
-      <div class="choice-container">
+      <div class="choice-container" id="question-binary">
         <button id="btn-answer-yes" class="choice-btn choice-yes">
           <div class="choice-emoji">😂</div>
           <div class="choice-text">
@@ -214,6 +216,13 @@
             <span>No tokens transferred</span>
           </div>
         </button>
+      </div>
+
+      <div class="question-multi hidden" id="question-multi">
+        <div class="laugh-toggles" id="laugh-toggles"></div>
+        <div class="bottom-actions">
+          <button id="btn-confirm-laughs" class="btn btn-primary btn-large">Confirm</button>
+        </div>
       </div>
     </section>
 
@@ -234,6 +243,7 @@
           </div>
         </div>
         <p class="result-desc" id="result-desc">Player 1 steals 1 Laugh Token from Player 2!</p>
+        <div class="result-out" id="result-out"></div>
       </div>
 
       <div class="bottom-actions">
@@ -249,7 +259,7 @@
         <h1 class="winner-title"><span id="winner-name">Player 1</span> WINS!</h1>
         <p class="win-subtitle" id="win-reason">Player 2 ran out of Laugh Tokens!</p>
 
-        <div class="final-score-box">
+        <div class="final-score-box" id="final-score-box">
           <div class="final-player winner" id="final-p1">
             <div class="final-name" id="final-name-p1">Player 1</div>
             <div class="final-tokens" id="final-tokens-p1">10 🪙</div>

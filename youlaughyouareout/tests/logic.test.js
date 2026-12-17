@@ -19,10 +19,18 @@ function createMockElement(id = '') {
     classListSet.add('hidden');
   }
   const listeners = {};
+  const attrs = {};
+  let innerHTMLValue = '';
+  const children = [];
   return {
     id,
+    className: '',
+    children,
+    get innerHTML() { return innerHTMLValue; },
+    set innerHTML(v) { innerHTMLValue = v; children.length = 0; },
+    setAttribute: (k, v) => { attrs[k] = String(v); },
+    getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null),
     textContent: '',
-    innerHTML: '',
     value: id === 'input-p1' ? 'Player 1' : id === 'input-p2' ? 'Player 2' : id === 'input-p3' ? 'Player 3' : id === 'input-p4' ? 'Player 4' : '',
     checked: true,
     disabled: false,
@@ -34,7 +42,11 @@ function createMockElement(id = '') {
       add: (...cls) => cls.forEach((c) => classListSet.add(c)),
       remove: (...cls) => cls.forEach((c) => classListSet.delete(c)),
       contains: (c) => classListSet.has(c),
-      toggle: (c) => (classListSet.has(c) ? classListSet.delete(c) : classListSet.add(c)),
+      toggle: (c, force) => {
+        const on = force === undefined ? !classListSet.has(c) : !!force;
+        if (on) classListSet.add(c); else classListSet.delete(c);
+        return on;
+      },
     },
     addEventListener: (event, handler) => {
       if (!listeners[event]) listeners[event] = [];
@@ -46,7 +58,7 @@ function createMockElement(id = '') {
     dispatchEvent: function (ev) {
       if (listeners[ev.type]) listeners[ev.type].forEach((h) => h({ target: this, ...ev }));
     },
-    appendChild: () => {},
+    appendChild: (child) => { children.push(child); return child; },
     parentElement: null,
   };
 }
@@ -903,6 +915,110 @@ test('resume button lists every player with tokens and marks out players', () =>
   delete require.cache[require.resolve('../assets/app.js')];
   require('../assets/app.js');
   assert.strictEqual(el('btn-resume-game').textContent, 'Resume: Alice 2 – 4 Bob ↩️');
+});
+
+const toggle = (i) => el('laugh-toggles').children.find((c) => c.id === 'laugh-toggle-' + i);
+
+test('question screen: one watcher uses Yes/No, several watchers use toggles + Confirm', () => {
+  let app = freshApp();
+  app.startNewGame(['A', 'B'], 0, 3);
+  app.finishTimer();
+  assert(el('question-multi').classList.contains('hidden'));
+  assert(!el('btn-answer-yes').classList.contains('hidden'));
+  el('btn-answer-yes').click();
+  assert.deepStrictEqual(app.getState().roundResult.laughers, [1]);
+
+  app = freshApp();
+  app.startNewGame(['A', 'B', 'C'], 0, 3);
+  app.finishTimer();
+  assert(!el('question-multi').classList.contains('hidden'));
+  assert(el('btn-answer-yes').classList.contains('hidden') || el('question-binary').classList.contains('hidden'));
+  assert.strictEqual(toggle(1).getAttribute('aria-pressed'), 'false');
+  toggle(2).click();
+  assert.strictEqual(toggle(2).getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(toggle(1).getAttribute('aria-pressed'), 'false');
+  el('btn-confirm-laughs').click();
+  assert.deepStrictEqual(app.getState().roundResult.laughers, [2]);
+  assert.strictEqual(app.getState().players[2].tokens, 2);
+
+  app = freshApp();
+  app.startNewGame(['A', 'B', 'C'], 0, 3);
+  app.finishTimer();
+  el('btn-confirm-laughs').click();
+  assert.deepStrictEqual(app.getState().roundResult.laughers, []);
+  assert.deepStrictEqual(app.getState().players.map((p) => p.tokens), [3, 3, 3]);
+});
+
+test('renderTokenCoins caps coins and shows overflow count', () => {
+  const app = freshApp();
+  const box = createMockElement('box');
+  app.renderTokenCoins(box, 12, 5);
+  assert.strictEqual(box.children.length, 6);
+  assert.strictEqual(box.children.filter((c) => c.textContent === '🪙').length, 5);
+  assert.strictEqual(box.children[5].textContent, '+7');
+  app.renderTokenCoins(box, 3, 5);
+  assert.strictEqual(box.children.length, 3);
+});
+
+test('scoreboard: 2 players keep the two-card layout, 3-4 are compact with OUT cards', () => {
+  const app = freshApp();
+  app.startNewGame(['A', 'B'], 1, 3);
+  assert(!el('scoreboard').classList.contains('compact'));
+  assert(el('score-p2').classList.contains('is-joker'));
+  assert.strictEqual(el('score-name-p1').textContent, 'A');
+  app.startNewGame(['A', 'B', 'C', 'D'], 0, 3);
+  app.getState().players[3].tokens = 0;
+  app.getState().players[3].outRound = 1;
+  app.switchScreen('handoff');
+  assert(el('scoreboard').classList.contains('compact'));
+  assert(el('score-p1').classList.contains('is-joker'));
+  assert(el('score-p4').classList.contains('is-out'));
+  assert(!el('score-p3').classList.contains('is-out'));
+  assert.strictEqual(el('score-name-p4').textContent, 'D');
+});
+
+test('handoff names every watcher', () => {
+  const app = freshApp();
+  app.startNewGame(['A', 'B', 'C', 'D'], 0, 3);
+  assert.strictEqual(el('handoff-target-name').textContent, 'B, C and D');
+  app.startNewGame(['A', 'B', 'C'], 0, 3);
+  assert.strictEqual(el('handoff-target-name').textContent, 'B and C');
+  app.startNewGame(['A', 'B'], 0, 3);
+  assert.strictEqual(el('handoff-target-name').textContent, 'B');
+});
+
+test('win screen lists every player in ranking order with final tokens', () => {
+  const app = freshApp();
+  app.startNewGame(['A', 'B', 'C', 'D'], 0, 1);
+  const s = app.getState();
+  s.players[0].tokens = 6;
+  s.players[1].tokens = 0; s.players[1].outRound = 3;
+  s.players[2].tokens = 0; s.players[2].outRound = 2;
+  s.players[3].tokens = 0; s.players[3].outRound = 1;
+  s.round = 3;
+  s.roundResult = { laughers: [1] };
+  app.switchScreen('result');
+  el('btn-next-round').click();
+  const box = el('final-score-box');
+  assert.deepStrictEqual(box.children.map((c) => c.children[0].textContent), ['A', 'B', 'C', 'D']);
+  assert.deepStrictEqual(box.children.map((c) => c.children[1].textContent), ['6 🪙', '0 🪙', '0 🪙', '0 🪙']);
+  assert.deepStrictEqual(box.children.map((c) => c.className), ['final-player winner', 'final-player loser', 'final-player loser', 'final-player loser']);
+  assert.strictEqual(el('winner-name').textContent, 'A');
+  assert.strictEqual(el('win-reason').textContent, 'Last one standing!');
+});
+
+test('result screen names every laugher and who went out this round', () => {
+  const app = freshApp();
+  app.startNewGame(['A', 'B', 'C', 'D'], 0, 3);
+  app.getState().players[3].tokens = 1;
+  app.handleAnswer([1, 3]);
+  assert(el('transfer-from').innerHTML.includes('B'));
+  assert(el('transfer-from').innerHTML.includes('D'));
+  assert(el('transfer-to').innerHTML.includes('+2 🪙'));
+  assert(el('result-out').innerHTML.includes('D is out!'));
+  assert(!el('result-out').innerHTML.includes('B is out!'));
+  app.handleAnswer([]);
+  assert.strictEqual(el('result-out').innerHTML, '');
 });
 
 console.log(`\nResults: ${passedTests} / ${totalTests} tests passed.`);

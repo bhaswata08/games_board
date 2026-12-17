@@ -39,14 +39,6 @@
 
   // DOM Elements
   const elScoreboard = document.getElementById('scoreboard');
-  const elScoreP1 = document.getElementById('score-p1');
-  const elScoreP2 = document.getElementById('score-p2');
-  const elScoreNameP1 = document.getElementById('score-name-p1');
-  const elScoreNameP2 = document.getElementById('score-name-p2');
-  const elCountP1 = document.getElementById('count-p1');
-  const elCountP2 = document.getElementById('count-p2');
-  const elTokensP1 = document.getElementById('tokens-p1');
-  const elTokensP2 = document.getElementById('tokens-p2');
 
   // Screens
   const screens = {
@@ -113,6 +105,17 @@
   const questionTargetName = document.getElementById('question-target-name');
   const btnAnswerYes = document.getElementById('btn-answer-yes');
   const btnAnswerNo = document.getElementById('btn-answer-no');
+  const questionBinary = document.getElementById('question-binary');
+  const questionMulti = document.getElementById('question-multi');
+  const laughToggles = document.getElementById('laugh-toggles');
+  const btnConfirmLaughs = document.getElementById('btn-confirm-laughs');
+  const questionTitleBinary = document.getElementById('question-title-binary');
+  const questionSubtitleBinary = document.getElementById('question-subtitle-binary');
+  const questionTitleMulti = document.getElementById('question-title-multi');
+  const questionSubtitleMulti = document.getElementById('question-subtitle-multi');
+  const resultOut = document.getElementById('result-out');
+  const resultCard = document.getElementById('result-card');
+  const finalScoreBox = document.getElementById('final-score-box');
 
   // Result screen
   const resultIcon = document.getElementById('result-icon');
@@ -128,10 +131,8 @@
   // Win screen
   const winnerName = document.getElementById('winner-name');
   const winReason = document.getElementById('win-reason');
-  const finalNameP1 = document.getElementById('final-name-p1');
-  const finalNameP2 = document.getElementById('final-name-p2');
-  const finalTokensP1 = document.getElementById('final-tokens-p1');
-  const finalTokensP2 = document.getElementById('final-tokens-p2');
+  // The 2-player final score markup is kept so it can be restored after a 3-4 player game.
+  const finalScoreTwoPlayerHTML = finalScoreBox ? finalScoreBox.innerHTML : '';
   const btnPlayAgain = document.getElementById('btn-play-again');
   const btnNewGame = document.getElementById('btn-new-game');
   const btnWinHome = document.getElementById('btn-win-home');
@@ -395,7 +396,7 @@
       dareTimerGoal.textContent = formatTimerDurationText(settings.timerDuration);
     }
     if (dareTip && !dareTimerGoal) {
-      dareTip.innerHTML = `🎯 Goal: Make <strong id="dare-target-name">${getTargetName()}</strong> laugh within <strong id="dare-timer-goal">${formatTimerDurationText(settings.timerDuration)}</strong>!`;
+      dareTip.innerHTML = `🎯 Goal: Make <strong id="dare-target-name">${joinNames(getWatcherNames())}</strong> laugh within <strong id="dare-timer-goal">${formatTimerDurationText(settings.timerDuration)}</strong>!`;
     }
     if (btnStartTimer) {
       btnStartTimer.textContent = `Start ${formatTimerButton(settings.timerDuration)} ⏱️`;
@@ -693,40 +694,69 @@
     }
   }
 
-  function renderTokenCoins(container, count) {
+  // Draws up to maxCoins coins, then a "+N" label for the rest.
+  function renderTokenCoins(container, count, maxCoins) {
     if (!container) return;
     container.innerHTML = '';
-    for (let i = 0; i < count; i++) {
+    const shown = maxCoins === undefined ? count : Math.min(count, maxCoins);
+    for (let i = 0; i < shown; i++) {
       const coin = document.createElement('span');
       coin.className = 'token-icon';
       coin.textContent = '🪙';
       container.appendChild(coin);
     }
+    if (shown < count) {
+      const more = document.createElement('span');
+      more.className = 'token-more';
+      more.textContent = '+' + (count - shown);
+      container.appendChild(more);
+    }
   }
 
-  // The existing markup has two score cards; Task 3 replaces this with N cards.
+  let scoreboardCount = 0;
+
+  // One card per player. The 2-player markup (ids, VS badge) is unchanged.
+  function buildScoreboard(n) {
+    if (!elScoreboard || scoreboardCount === n) return;
+    scoreboardCount = n;
+    const card = (k) => `
+      <div class="score-card player-card" id="score-p${k}">
+        <div class="player-header">
+          <span class="player-name" id="score-name-p${k}">Player ${k}</span>
+        </div>
+        <div class="token-row" id="tokens-p${k}"></div>
+        <div class="card-footer">
+          <div class="token-count"><span id="count-p${k}">5</span> <span id="unit-p${k}">tokens</span></div>
+          <span class="joker-badge" id="badge-p${k}">🎭 JOKER</span>
+          <span class="out-badge" id="out-badge-p${k}">OUT</span>
+        </div>
+      </div>`;
+    const cards = [];
+    for (let k = 1; k <= n; k++) cards.push(card(k));
+    elScoreboard.innerHTML = n === 2
+      ? cards[0] + '\n<div class="vs-badge">VS</div>\n' + cards[1]
+      : cards.join('');
+    setClass(elScoreboard, 'compact', n > 2);
+    setClass(elScoreboard, 'count-3', n === 3);
+  }
+
   function updateScoreboard() {
-    const [p1, p2] = state.players;
-    if (elScoreNameP1) elScoreNameP1.textContent = p1.name;
-    if (elScoreNameP2) elScoreNameP2.textContent = p2.name;
-    if (elCountP1) elCountP1.textContent = p1.tokens;
-    if (elCountP2) elCountP2.textContent = p2.tokens;
-
-    const unitP1 = document.getElementById('unit-p1');
-    const unitP2 = document.getElementById('unit-p2');
-    if (unitP1) unitP1.textContent = p1.tokens === 1 ? 'token' : 'tokens';
-    if (unitP2) unitP2.textContent = p2.tokens === 1 ? 'token' : 'tokens';
-
-    renderTokenCoins(elTokensP1, p1.tokens);
-    renderTokenCoins(elTokensP2, p2.tokens);
-
-    if (state.currentJoker === 0) {
-      if (elScoreP1) elScoreP1.classList.add('is-joker');
-      if (elScoreP2) elScoreP2.classList.remove('is-joker');
-    } else {
-      if (elScoreP1) elScoreP1.classList.remove('is-joker');
-      if (elScoreP2) elScoreP2.classList.add('is-joker');
-    }
+    const n = state.players.length;
+    buildScoreboard(n);
+    const maxCoins = n > 2 ? 5 : 10;
+    state.players.forEach((p, i) => {
+      const k = i + 1;
+      const name = document.getElementById('score-name-p' + k);
+      const count = document.getElementById('count-p' + k);
+      const unit = document.getElementById('unit-p' + k);
+      const card = document.getElementById('score-p' + k);
+      if (name) name.textContent = p.name;
+      if (count) count.textContent = p.tokens;
+      if (unit) unit.textContent = p.tokens === 1 ? 'token' : 'tokens';
+      renderTokenCoins(document.getElementById('tokens-p' + k), p.tokens, maxCoins);
+      setClass(card, 'is-joker', i === state.currentJoker);
+      setClass(card, 'is-out', p.outRound !== null);
+    });
   }
 
   function getActivePlayerIndices() {
@@ -747,9 +777,8 @@
     return getWatcherIndices().map((i) => state.players[i].name);
   }
 
-  // Watcher names for the single-target UI text (e.g. "A and B", "A, B and C").
-  function getTargetName() {
-    const names = getWatcherNames();
+  // "A", "A and B", "A, B and C"
+  function joinNames(names) {
     if (names.length <= 1) return names.join('');
     return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
   }
@@ -783,7 +812,7 @@
   function goToHandoff() {
     if (roundIndicatorHandoff) roundIndicatorHandoff.textContent = `ROUND ${state.round}`;
     if (handoffJokerName) handoffJokerName.textContent = getJokerName();
-    if (handoffTargetName) handoffTargetName.textContent = getTargetName();
+    if (handoffTargetName) handoffTargetName.textContent = joinNames(getWatcherNames());
 
     switchScreen('handoff');
   }
@@ -820,7 +849,7 @@
     if (dareCategory) dareCategory.textContent = categoryLabel(dare.category);
     if (deckCount) deckCount.textContent = `${remaining} remaining in deck`;
     if (dareText) dareText.textContent = dare.text;
-    if (dareTargetName) dareTargetName.textContent = getTargetName();
+    if (dareTargetName) dareTargetName.textContent = joinNames(getWatcherNames());
 
     updateSkipButton();
     saveGameState();
@@ -834,7 +863,7 @@
     if (dareCategory) dareCategory.textContent = categoryLabel(dare.category);
     if (deckCount) deckCount.textContent = `${remaining} remaining in deck`;
     if (dareText) dareText.textContent = dare.text;
-    if (dareTargetName) dareTargetName.textContent = getTargetName();
+    if (dareTargetName) dareTargetName.textContent = joinNames(getWatcherNames());
     if (dareTimerGoal) dareTimerGoal.textContent = formatTimerDurationText(settings.timerDuration);
     if (btnStartTimer) btnStartTimer.textContent = `Start ${formatTimerButton(settings.timerDuration)} ⏱️`;
 
@@ -860,7 +889,7 @@
       timerProgress.classList.remove('critical');
       timerProgress.style.strokeDashoffset = '0';
     }
-    if (timerStatus) timerStatus.textContent = `MAKE ${getTargetName().toUpperCase()} LAUGH!`;
+    if (timerStatus) timerStatus.textContent = `MAKE ${joinNames(getWatcherNames()).toUpperCase()} LAUGH!`;
 
     switchScreen('timer');
 
@@ -919,31 +948,91 @@
 
   function finishTimer() {
     clearInterval(timerInterval);
-    if (questionTargetName) questionTargetName.textContent = getTargetName();
+    renderQuestion();
     switchScreen('question');
+  }
+
+  let laughToggleButtons = {};
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // One watcher: the Yes/No question. Several watchers: a toggle per watcher plus Confirm.
+  function renderQuestion() {
+    const watchers = getWatcherIndices();
+    const multi = watchers.length > 1;
+    if (questionTargetName) questionTargetName.textContent = joinNames(getWatcherNames());
+    setClass(questionBinary, 'hidden', multi);
+    setClass(questionTitleBinary, 'hidden', multi);
+    setClass(questionSubtitleBinary, 'hidden', multi);
+    setClass(questionMulti, 'hidden', !multi);
+    setClass(questionTitleMulti, 'hidden', !multi);
+    setClass(questionSubtitleMulti, 'hidden', !multi);
+    laughToggleButtons = {};
+    if (!laughToggles) return;
+    laughToggles.innerHTML = '';
+    if (!multi) return;
+    watchers.forEach((i) => {
+      const btn = document.createElement('button');
+      btn.id = 'laugh-toggle-' + i;
+      btn.className = 'laugh-toggle';
+      btn.setAttribute('type', 'button');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.innerHTML = `<span class="laugh-toggle-emoji">😂</span><span class="laugh-toggle-name">${escapeHtml(state.players[i].name)}</span>`;
+      btn.addEventListener('click', () => {
+        const on = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', String(on));
+        setClass(btn, 'pressed', on);
+      });
+      laughToggleButtons[i] = btn;
+      laughToggles.appendChild(btn);
+    });
+  }
+
+  function confirmLaughs() {
+    if (!laughToggles) return;
+    const laughers = getWatcherIndices().filter((i) => {
+      const btn = laughToggleButtons[i];
+      return btn && btn.getAttribute('aria-pressed') === 'true';
+    });
+    handleAnswer(laughers);
   }
 
   // Fills the result screen from state.roundResult (also used when resuming).
   function renderResult() {
     const laughers = (state.roundResult && state.roundResult.laughers) || [];
     const jokerName = getJokerName();
+    // In a 2-player game the win screen follows straight away, so no "is out" line there.
+    const wentOut = state.players.length > 2
+      ? laughers.filter((i) => state.players[i].outRound === state.round)
+      : [];
+    setClass(resultCard, 'dense', laughers.length > 1 || wentOut.length > 0);
+    if (resultOut) {
+      resultOut.innerHTML = wentOut
+        .map((i) => `<p class="result-out-line">${escapeHtml(state.players[i].name)} is out!</p>`)
+        .join('');
+    }
     if (laughers.length > 0) {
       const names = laughers.map((i) => state.players[i].name);
-      const laughNames = names.length > 1
-        ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]
-        : names[0];
+      const laughNames = joinNames(names);
       const n = laughers.length;
       if (resultIcon) resultIcon.textContent = '😂';
       if (resultHeadline) resultHeadline.textContent = 'THEY LAUGHED!';
       if (transferAnim) transferAnim.classList.remove('hidden');
       if (transferFromName) transferFromName.textContent = laughNames;
       if (transferToName) transferToName.textContent = jokerName;
-      if (transferFrom) transferFrom.innerHTML = `<span id="transfer-from-name">${laughNames}</span><div class="token-coin minus">-1 🪙</div>`;
-      if (transferTo) transferTo.innerHTML = `<span id="transfer-to-name">${jokerName}</span><div class="token-coin plus">+${n} 🪙</div>`;
+      setClass(transferAnim, 'multi', n > 1);
+      if (transferFrom) {
+        transferFrom.innerHTML = n > 1
+          ? names.map((nm) => `<div class="transfer-row"><span>${escapeHtml(nm)}</span><div class="token-coin minus">-1 🪙</div></div>`).join('')
+          : `<span id="transfer-from-name">${escapeHtml(laughNames)}</span><div class="token-coin minus">-1 🪙</div>`;
+      }
+      if (transferTo) transferTo.innerHTML = `<span id="transfer-to-name">${escapeHtml(jokerName)}</span><div class="token-coin plus">+${n} 🪙</div>`;
       if (resultDesc) resultDesc.textContent = `${jokerName} steals ${n === 1 ? '1 Laugh Token' : n + ' Laugh Tokens'} from ${laughNames}!`;
     } else {
       // Straight face: no transfer, hide transfer animation
-      const targetName = getTargetName();
+      const targetName = joinNames(getWatcherNames());
       if (resultIcon) resultIcon.textContent = '😐';
       if (resultHeadline) resultHeadline.textContent = 'POKER FACE!';
       if (transferAnim) transferAnim.classList.add('hidden');
@@ -1004,25 +1093,43 @@
     const ranking = getFinalRanking();
     const winnerIndex = ranking[0];
     const winner = state.players[winnerIndex].name;
-    const loser = state.players[ranking[1]].name;
-
     state.winner = winner;
 
     if (winnerName) winnerName.textContent = winner;
-    if (winReason) winReason.textContent = `${loser} ran out of Laugh Tokens!`;
 
-    // Existing two-card markup; Task 3 replaces this with the full ranking.
-    const [p1, p2] = state.players;
-    if (finalNameP1) finalNameP1.textContent = p1.name;
-    if (finalNameP2) finalNameP2.textContent = p2.name;
-    if (finalTokensP1) finalTokensP1.textContent = `${p1.tokens} 🪙`;
-    if (finalTokensP2) finalTokensP2.textContent = `${p2.tokens} 🪙`;
-
-    const elP1Card = document.getElementById('final-p1');
-    const elP2Card = document.getElementById('final-p2');
-    if (elP1Card && elP2Card) {
-      elP1Card.className = winnerIndex === 0 ? 'final-player winner' : 'final-player loser';
-      elP2Card.className = winnerIndex === 1 ? 'final-player winner' : 'final-player loser';
+    if (state.players.length === 2) {
+      const loser = state.players[ranking[1]].name;
+      if (winReason) winReason.textContent = `${loser} ran out of Laugh Tokens!`;
+      if (finalScoreBox) finalScoreBox.innerHTML = finalScoreTwoPlayerHTML;
+      setClass(finalScoreBox, 'list', false);
+      state.players.forEach((p, i) => {
+        const k = i + 1;
+        const nameEl = document.getElementById('final-name-p' + k);
+        const tokensEl = document.getElementById('final-tokens-p' + k);
+        const cardEl = document.getElementById('final-p' + k);
+        if (nameEl) nameEl.textContent = p.name;
+        if (tokensEl) tokensEl.textContent = `${p.tokens} 🪙`;
+        if (cardEl) cardEl.className = winnerIndex === i ? 'final-player winner' : 'final-player loser';
+      });
+    } else {
+      if (winReason) winReason.textContent = 'Last one standing!';
+      if (finalScoreBox) {
+        finalScoreBox.innerHTML = '';
+        setClass(finalScoreBox, 'list', true);
+        ranking.forEach((i) => {
+          const card = document.createElement('div');
+          card.className = i === winnerIndex ? 'final-player winner' : 'final-player loser';
+          const nm = document.createElement('div');
+          nm.className = 'final-name';
+          nm.textContent = state.players[i].name;
+          const tk = document.createElement('div');
+          tk.className = 'final-tokens';
+          tk.textContent = `${state.players[i].tokens} 🪙`;
+          card.appendChild(nm);
+          card.appendChild(tk);
+          finalScoreBox.appendChild(card);
+        });
+      }
     }
 
     clearSavedGame();
@@ -1291,13 +1398,13 @@
       case 'handoff':
         if (roundIndicatorHandoff) roundIndicatorHandoff.textContent = `ROUND ${state.round}`;
         if (handoffJokerName) handoffJokerName.textContent = getJokerName();
-        if (handoffTargetName) handoffTargetName.textContent = getTargetName();
+        if (handoffTargetName) handoffTargetName.textContent = joinNames(getWatcherNames());
         break;
       case 'dare':
         if (state.currentDare) {
           if (dareCategory) dareCategory.textContent = categoryLabel(state.currentDare.category);
           if (dareText) dareText.textContent = state.currentDare.text;
-          if (dareTargetName) dareTargetName.textContent = getTargetName();
+          if (dareTargetName) dareTargetName.textContent = joinNames(getWatcherNames());
           const deck = getDeck();
           const remainingMatching = deck.filter((d) => isCategoryEnabled(d.category)).length;
           if (deckCount) deckCount.textContent = `${remainingMatching} remaining in deck`;
@@ -1307,7 +1414,7 @@
         }
         break;
       case 'question':
-        if (questionTargetName) questionTargetName.textContent = getTargetName();
+        renderQuestion();
         break;
       case 'result':
         if (state.roundResult) renderResult();
@@ -1324,6 +1431,7 @@
   if (btnDoneEarly) btnDoneEarly.addEventListener('click', finishTimer);
 
   if (btnAnswerYes) btnAnswerYes.addEventListener('click', () => handleAnswer(getWatcherIndices()));
+  if (btnConfirmLaughs) btnConfirmLaughs.addEventListener('click', confirmLaughs);
   if (btnAnswerNo) btnAnswerNo.addEventListener('click', () => handleAnswer([]));
 
   if (btnNextRound) btnNextRound.addEventListener('click', handleNextRound);
@@ -1374,6 +1482,8 @@
     handleAnswer,
     handleNextRound,
     getActivePlayerIndices,
+    renderTokenCoins,
+    renderTokenCoins,
     getWatcherIndices,
     getFinalRanking,
     migrateSavedState,

@@ -1405,3 +1405,166 @@ html, body {
   padding: 4px 8px 0;
 }
 .timer-display.long { font-size: 3.4rem; }
+
+/* Out badge (shares the Joker badge's tab position) */
+.out-badge {
+  display: none;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--danger);
+  color: #fff;
+  white-space: nowrap;
+  position: absolute;
+  top: -10px;
+  right: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.score-card.is-out {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+  box-shadow: none;
+}
+.score-card.is-out .out-badge { display: inline-block; }
+.score-card.is-out .joker-badge { display: none; }
+.token-more {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  line-height: 14px;
+}
+
+/* Compact scoreboard for 3-4 players: 2 columns, so a 16-character name fits at 360px */
+.scoreboard.compact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 8px;
+  padding: 14px 10px 8px;
+}
+.scoreboard.compact.count-3 .score-card:last-child { grid-column: 1 / -1; }
+.scoreboard.compact.hidden { display: none !important; }
+.scoreboard.compact .score-card { padding: 6px 10px; }
+.scoreboard.compact .player-header { min-height: 18px; margin-bottom: 0; }
+.scoreboard.compact .token-row {
+  max-width: none;
+  height: 18px;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin: 2px 0;
+}
+.scoreboard.compact .card-footer { min-height: 16px; }
+
+/* Question: several watchers */
+.question-multi {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.question-multi.hidden { display: none !important; }
+.laugh-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: auto 0;
+}
+.laugh-toggle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 18px;
+  border-radius: var(--radius-lg);
+  border: 2px solid #64748b;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  color: #fff;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+.laugh-toggle:active { transform: scale(0.98); }
+.laugh-toggle-emoji { font-size: 1.8rem; flex-shrink: 0; filter: grayscale(1); opacity: 0.6; }
+.laugh-toggle-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.laugh-toggle.pressed {
+  background: linear-gradient(135deg, #065f46 0%, #047857 100%);
+  border-color: #10b981;
+  box-shadow: 0 8px 20px var(--success-glow);
+}
+.laugh-toggle.pressed .laugh-toggle-emoji { filter: none; opacity: 1; }
+
+/* Result: several laughers stack vertically */
+.token-transfer-animation.multi {
+  flex-direction: column;
+  gap: 8px;
+}
+.token-transfer-animation.multi .transfer-from {
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.transfer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto;
+}
+.transfer-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.transfer-row .token-coin { padding: 4px 14px; flex-shrink: 0; }
+.token-transfer-animation.multi .transfer-arrow { transform: rotate(90deg); font-size: 1.4rem; }
+.result-out { margin-top: 10px; }
+.result-out:empty { display: none; }
+.result-out-line {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #f87171;
+  overflow-wrap: anywhere;
+}
+
+/* Win: ranked list for 3-4 players */
+.final-score-box.list {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.final-score-box.list .final-player {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 12px;
+}
+.final-score-box.list .final-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.final-score-box.list .final-tokens { font-size: 1.3rem; flex-shrink: 0; }
+.final-score-box.list .final-player.loser { opacity: 0.8; }
+
+.scoreboard.compact .score-card { padding: 6px 8px; }
+.scoreboard.compact .player-name { font-size: 0.8rem; }
+
+/* Result with several rows: tighten so Next Round stays on screen at 360x780 */
+.result-card.dense { padding-top: 12px; padding-bottom: 12px; }
+.result-card.dense .result-icon { font-size: 3rem; margin-bottom: 4px; }
+.result-card.dense .result-headline { font-size: 1.8rem; margin-bottom: 12px; }
+.result-card.dense .token-transfer-animation { margin-bottom: 12px; }
+.result-card.dense .result-desc { font-size: 1rem; }
+.result-card.dense .result-out { margin-top: 6px; }
+.result-card.dense .result-out-line { font-size: 1.05rem; }
