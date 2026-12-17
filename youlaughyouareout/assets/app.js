@@ -158,19 +158,18 @@
   // State
   let state = {
     screen: 'home',
-    p1Name: 'Player 1',
-    p2Name: 'Player 2',
+    // { name, tokens, skips, outRound } in setup order; outRound is null while in
+    players: [
+      { name: 'Player 1', tokens: DEFAULT_SETTINGS.startingTokens, skips: DEFAULT_SETTINGS.skipsPerPlayer, outRound: null },
+      { name: 'Player 2', tokens: DEFAULT_SETTINGS.startingTokens, skips: DEFAULT_SETTINGS.skipsPerPlayer, outRound: null },
+    ],
     startingTokens: DEFAULT_SETTINGS.startingTokens,
-    p1Tokens: DEFAULT_SETTINGS.startingTokens,
-    p2Tokens: DEFAULT_SETTINGS.startingTokens,
-    currentJoker: 1, // 1 or 2
+    currentJoker: 0, // index into players
     round: 1,
     currentDare: null,
     timerRemaining: DEFAULT_SETTINGS.timerDuration,
-    roundResult: null, // { laughed: boolean }
+    roundResult: null, // { laughers: number[] } (indices of watchers who laughed)
     winner: null,
-    p1Skips: DEFAULT_SETTINGS.skipsPerPlayer,
-    p2Skips: DEFAULT_SETTINGS.skipsPerPlayer,
     startingSkips: DEFAULT_SETTINGS.skipsPerPlayer,
   };
 
@@ -590,14 +589,41 @@
     updateResumeButton();
   }
 
+  // Converts the old two-player save (p1*/p2* fields) to the players array.
+  // New-shape saves come back unchanged; anything unrecognised gives null.
+  function migrateSavedState(parsed) {
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (Array.isArray(parsed.players)) return parsed;
+    if (parsed.p1Tokens === undefined || parsed.p2Tokens === undefined) return null;
+
+    const round = parsed.round || 1;
+    const defaultSkips = parsed.startingSkips !== undefined ? parsed.startingSkips : settings.skipsPerPlayer;
+    const makePlayer = (name, tokens, skips, fallback) => ({
+      name: name || fallback,
+      tokens,
+      skips: skips !== undefined ? skips : defaultSkips,
+      outRound: tokens <= 0 ? round : null,
+    });
+    const jokerIndex = parsed.currentJoker === 2 ? 1 : 0;
+
+    const migrated = Object.assign({}, parsed);
+    ['p1Name', 'p2Name', 'p1Tokens', 'p2Tokens', 'p1Skips', 'p2Skips'].forEach((k) => delete migrated[k]);
+    migrated.players = [
+      makePlayer(parsed.p1Name, parsed.p1Tokens, parsed.p1Skips, 'Player 1'),
+      makePlayer(parsed.p2Name, parsed.p2Tokens, parsed.p2Skips, 'Player 2'),
+    ];
+    migrated.currentJoker = jokerIndex;
+    if (parsed.roundResult && parsed.roundResult.laughed !== undefined) {
+      migrated.roundResult = { laughers: parsed.roundResult.laughed ? [1 - jokerIndex] : [] };
+    }
+    return migrated;
+  }
+
   function loadGameState() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_GAME);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && parsed.p1Tokens !== undefined && parsed.p2Tokens !== undefined) {
-          return parsed;
-        }
+        return migrateSavedState(JSON.parse(saved));
       }
     } catch (e) {
       console.error('Error loading game state', e);
@@ -608,11 +634,14 @@
   function updateResumeButton() {
     if (!btnResumeGame) return;
     const saved = loadGameState();
-    if (saved && saved.screen && saved.screen !== 'home' && saved.screen !== 'setup' && saved.screen !== 'win' && saved.p1Tokens > 0 && saved.p2Tokens > 0) {
+    const activeCount = saved ? saved.players.filter((p) => p.outRound === null).length : 0;
+    if (saved && saved.screen && saved.screen !== 'home' && saved.screen !== 'setup' && saved.screen !== 'win' && activeCount >= 2) {
       btnResumeGame.classList.remove('hidden');
-      const p1 = saved.p1Name || 'Player 1';
-      const p2 = saved.p2Name || 'Player 2';
-      btnResumeGame.textContent = `Resume: ${p1} ${saved.p1Tokens} – ${saved.p2Tokens} ${p2} ↩️`;
+      const ps = saved.players;
+      const label = ps.length === 2
+        ? `${ps[0].name} ${ps[0].tokens} – ${ps[1].tokens} ${ps[1].name}`
+        : ps.map((p) => `${p.name} ${p.tokens}`).join(' · ');
+      btnResumeGame.textContent = `Resume: ${label} ↩️`;
     } else {
       btnResumeGame.classList.add('hidden');
     }
@@ -665,21 +694,23 @@
     }
   }
 
+  // The existing markup has two score cards; Task 3 replaces this with N cards.
   function updateScoreboard() {
-    if (elScoreNameP1) elScoreNameP1.textContent = state.p1Name;
-    if (elScoreNameP2) elScoreNameP2.textContent = state.p2Name;
-    if (elCountP1) elCountP1.textContent = state.p1Tokens;
-    if (elCountP2) elCountP2.textContent = state.p2Tokens;
+    const [p1, p2] = state.players;
+    if (elScoreNameP1) elScoreNameP1.textContent = p1.name;
+    if (elScoreNameP2) elScoreNameP2.textContent = p2.name;
+    if (elCountP1) elCountP1.textContent = p1.tokens;
+    if (elCountP2) elCountP2.textContent = p2.tokens;
 
     const unitP1 = document.getElementById('unit-p1');
     const unitP2 = document.getElementById('unit-p2');
-    if (unitP1) unitP1.textContent = state.p1Tokens === 1 ? 'token' : 'tokens';
-    if (unitP2) unitP2.textContent = state.p2Tokens === 1 ? 'token' : 'tokens';
+    if (unitP1) unitP1.textContent = p1.tokens === 1 ? 'token' : 'tokens';
+    if (unitP2) unitP2.textContent = p2.tokens === 1 ? 'token' : 'tokens';
 
-    renderTokenCoins(elTokensP1, state.p1Tokens);
-    renderTokenCoins(elTokensP2, state.p2Tokens);
+    renderTokenCoins(elTokensP1, p1.tokens);
+    renderTokenCoins(elTokensP2, p2.tokens);
 
-    if (state.currentJoker === 1) {
+    if (state.currentJoker === 0) {
       if (elScoreP1) elScoreP1.classList.add('is-joker');
       if (elScoreP2) elScoreP2.classList.remove('is-joker');
     } else {
@@ -688,32 +719,52 @@
     }
   }
 
-  function getJokerName() {
-    return state.currentJoker === 1 ? state.p1Name : state.p2Name;
+  function getActivePlayerIndices() {
+    const indices = [];
+    state.players.forEach((p, i) => { if (p.outRound === null) indices.push(i); });
+    return indices;
   }
 
+  function getWatcherIndices() {
+    return getActivePlayerIndices().filter((i) => i !== state.currentJoker);
+  }
+
+  function getJokerName() {
+    return state.players[state.currentJoker].name;
+  }
+
+  function getWatcherNames() {
+    return getWatcherIndices().map((i) => state.players[i].name);
+  }
+
+  // Watcher names for the single-target UI text (e.g. "A and B", "A, B and C").
   function getTargetName() {
-    return state.currentJoker === 1 ? state.p2Name : state.p1Name;
+    const names = getWatcherNames();
+    if (names.length <= 1) return names.join('');
+    return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
   }
 
   // -------------------------------------------------------------
   // Flow Handlers
   // -------------------------------------------------------------
-  function startNewGame(p1, p2, startingJoker, startingTokens) {
+  function startNewGame(names, startingJokerIndex, startingTokens) {
+    if (!Array.isArray(names) || names.length < 2 || names.length > 4) {
+      throw new Error('A game needs 2 to 4 players');
+    }
     ensureAudioContext();
-    state.p1Name = (p1 || 'Player 1').trim() || 'Player 1';
-    state.p2Name = (p2 || 'Player 2').trim() || 'Player 2';
     const tokens = startingTokens !== undefined ? startingTokens : settings.startingTokens;
     state.startingTokens = tokens;
-    state.p1Tokens = tokens;
-    state.p2Tokens = tokens;
-    state.currentJoker = startingJoker || 1;
+    state.players = names.map((name, i) => ({
+      name: String(name || '').trim() || `Player ${i + 1}`,
+      tokens,
+      skips: settings.skipsPerPlayer,
+      outRound: null,
+    }));
+    state.currentJoker = startingJokerIndex >= 0 && startingJokerIndex < names.length ? startingJokerIndex : 0;
     state.round = 1;
     state.currentDare = null;
     state.winner = null;
     state.roundResult = null;
-    state.p1Skips = settings.skipsPerPlayer;
-    state.p2Skips = settings.skipsPerPlayer;
     state.startingSkips = settings.skipsPerPlayer;
 
     goToHandoff();
@@ -736,7 +787,7 @@
     }
     btnSkipDare.classList.remove('hidden');
 
-    const skipsLeft = state.currentJoker === 1 ? state.p1Skips : state.p2Skips;
+    const skipsLeft = state.players[state.currentJoker].skips;
     if (skipsLeft > 0) {
       btnSkipDare.disabled = false;
       btnSkipDare.textContent = `Skip this dare (${skipsLeft} left)`;
@@ -747,14 +798,10 @@
   }
 
   function skipDare() {
-    const skipsLeft = state.currentJoker === 1 ? state.p1Skips : state.p2Skips;
-    if (skipsLeft <= 0) return;
+    const joker = state.players[state.currentJoker];
+    if (joker.skips <= 0) return;
 
-    if (state.currentJoker === 1) {
-      state.p1Skips -= 1;
-    } else {
-      state.p2Skips -= 1;
-    }
+    joker.skips -= 1;
 
     // The skipped dare was already popped from the deck, so it remains discarded
     const { dare, remaining } = drawDare();
@@ -866,82 +913,105 @@
     switchScreen('question');
   }
 
-  function handleAnswer(laughed) {
-    const jokerNum = state.currentJoker;
-    const targetNum = jokerNum === 1 ? 2 : 1;
+  // Fills the result screen from state.roundResult (also used when resuming).
+  function renderResult() {
+    const laughers = (state.roundResult && state.roundResult.laughers) || [];
     const jokerName = getJokerName();
-    const targetName = getTargetName();
-
-    state.roundResult = { laughed };
-
-    if (laughed) {
-      // Transfer 1 token from Target to Joker
-      if (jokerNum === 1) {
-        state.p1Tokens += 1;
-        state.p2Tokens -= 1;
-      } else {
-        state.p2Tokens += 1;
-        state.p1Tokens -= 1;
-      }
-
+    if (laughers.length > 0) {
+      const names = laughers.map((i) => state.players[i].name);
+      const laughNames = names.length > 1
+        ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]
+        : names[0];
+      const n = laughers.length;
       if (resultIcon) resultIcon.textContent = '😂';
       if (resultHeadline) resultHeadline.textContent = 'THEY LAUGHED!';
       if (transferAnim) transferAnim.classList.remove('hidden');
-      if (transferFromName) transferFromName.textContent = targetName;
+      if (transferFromName) transferFromName.textContent = laughNames;
       if (transferToName) transferToName.textContent = jokerName;
-      if (transferFrom) transferFrom.innerHTML = `<span id="transfer-from-name">${targetName}</span><div class="token-coin minus">-1 🪙</div>`;
-      if (transferTo) transferTo.innerHTML = `<span id="transfer-to-name">${jokerName}</span><div class="token-coin plus">+1 🪙</div>`;
-      if (resultDesc) resultDesc.textContent = `${jokerName} steals 1 Laugh Token from ${targetName}!`;
+      if (transferFrom) transferFrom.innerHTML = `<span id="transfer-from-name">${laughNames}</span><div class="token-coin minus">-1 🪙</div>`;
+      if (transferTo) transferTo.innerHTML = `<span id="transfer-to-name">${jokerName}</span><div class="token-coin plus">+${n} 🪙</div>`;
+      if (resultDesc) resultDesc.textContent = `${jokerName} steals ${n === 1 ? '1 Laugh Token' : n + ' Laugh Tokens'} from ${laughNames}!`;
     } else {
       // Straight face: no transfer, hide transfer animation
+      const targetName = getTargetName();
       if (resultIcon) resultIcon.textContent = '😐';
       if (resultHeadline) resultHeadline.textContent = 'POKER FACE!';
       if (transferAnim) transferAnim.classList.add('hidden');
       if (resultDesc) resultDesc.textContent = `${targetName} kept a straight face! No tokens exchanged.`;
     }
+  }
 
+  function handleAnswer(laughers) {
+    const watchers = getWatcherIndices();
+    const valid = [];
+    (laughers || []).forEach((i) => {
+      if (watchers.includes(i) && !valid.includes(i)) valid.push(i);
+    });
+
+    state.roundResult = { laughers: valid };
+
+    // Every laughing watcher gives 1 token to the Joker
+    valid.forEach((i) => {
+      const watcher = state.players[i];
+      watcher.tokens -= 1;
+      state.players[state.currentJoker].tokens += 1;
+      if (watcher.tokens <= 0) watcher.outRound = state.round;
+    });
+
+    renderResult();
     switchScreen('result');
   }
 
   function handleNextRound() {
-    // Check win condition: game ends when a player hits 0 tokens
-    if (state.p1Tokens <= 0 || state.p2Tokens <= 0) {
+    const active = getActivePlayerIndices();
+    if (active.length <= 1) {
       handleGameOver();
       return;
     }
 
-    // Roles swap: the other player becomes Joker
-    state.currentJoker = state.currentJoker === 1 ? 2 : 1;
+    // Joker passes to the next player still in, in setup order, wrapping
+    const n = state.players.length;
+    let next = state.currentJoker;
+    do {
+      next = (next + 1) % n;
+    } while (state.players[next].outRound !== null);
+    state.currentJoker = next;
     state.round += 1;
 
     goToHandoff();
   }
 
+  // Player indices: winner first, then by outRound descending, ties in setup order
+  function getFinalRanking() {
+    const order = state.players.map((_, i) => i);
+    const key = (i) => (state.players[i].outRound === null ? Infinity : state.players[i].outRound);
+    order.sort((a, b) => (key(b) - key(a)) || (a - b));
+    return order;
+  }
+
   function handleGameOver() {
-    const p1Won = state.p1Tokens > state.p2Tokens;
-    const winner = p1Won ? state.p1Name : state.p2Name;
-    const loser = p1Won ? state.p2Name : state.p1Name;
+    const ranking = getFinalRanking();
+    const winnerIndex = ranking[0];
+    const winner = state.players[winnerIndex].name;
+    const loser = state.players[ranking[1]].name;
 
     state.winner = winner;
 
     if (winnerName) winnerName.textContent = winner;
     if (winReason) winReason.textContent = `${loser} ran out of Laugh Tokens!`;
 
-    if (finalNameP1) finalNameP1.textContent = state.p1Name;
-    if (finalNameP2) finalNameP2.textContent = state.p2Name;
-    if (finalTokensP1) finalTokensP1.textContent = `${state.p1Tokens} 🪙`;
-    if (finalTokensP2) finalTokensP2.textContent = `${state.p2Tokens} 🪙`;
+    // Existing two-card markup; Task 3 replaces this with the full ranking.
+    const [p1, p2] = state.players;
+    if (finalNameP1) finalNameP1.textContent = p1.name;
+    if (finalNameP2) finalNameP2.textContent = p2.name;
+    if (finalTokensP1) finalTokensP1.textContent = `${p1.tokens} 🪙`;
+    if (finalTokensP2) finalTokensP2.textContent = `${p2.tokens} 🪙`;
 
     const elP1Card = document.getElementById('final-p1');
     const elP2Card = document.getElementById('final-p2');
     if (elP1Card && elP2Card) {
-      if (p1Won) {
-        elP1Card.className = 'final-player winner';
-        elP2Card.className = 'final-player loser';
-      } else {
-        elP1Card.className = 'final-player loser';
-        elP2Card.className = 'final-player winner';
-      }
+      elP1Card.className = winnerIndex === 0 ? 'final-player winner' : 'final-player loser';
+      elP2Card.className = winnerIndex === 1 ? 'final-player winner' : 'final-player loser';
     }
 
     clearSavedGame();
@@ -1005,11 +1075,11 @@
   // -------------------------------------------------------------
   // Event Listeners
   // -------------------------------------------------------------
-  let selectedStartingJoker = 1;
+  let selectedStartingJoker = 0;
 
   if (pickJokerP1) {
     pickJokerP1.addEventListener('click', () => {
-      selectedStartingJoker = 1;
+      selectedStartingJoker = 0;
       pickJokerP1.classList.add('selected');
       if (pickJokerP2) pickJokerP2.classList.remove('selected');
     });
@@ -1017,7 +1087,7 @@
 
   if (pickJokerP2) {
     pickJokerP2.addEventListener('click', () => {
-      selectedStartingJoker = 2;
+      selectedStartingJoker = 1;
       pickJokerP2.classList.add('selected');
       if (pickJokerP1) pickJokerP1.classList.remove('selected');
     });
@@ -1068,7 +1138,7 @@
     btnStartGame.addEventListener('click', () => {
       const p1 = inputP1 ? inputP1.value : 'Player 1';
       const p2 = inputP2 ? inputP2.value : 'Player 2';
-      startNewGame(p1, p2, selectedStartingJoker, settings.startingTokens);
+      startNewGame([p1, p2], selectedStartingJoker, settings.startingTokens);
     });
   }
 
@@ -1218,23 +1288,7 @@
         if (questionTargetName) questionTargetName.textContent = getTargetName();
         break;
       case 'result':
-        if (state.roundResult) {
-          const targetName = getTargetName();
-          const jokerName = getJokerName();
-          if (state.roundResult.laughed) {
-            if (resultIcon) resultIcon.textContent = '😂';
-            if (resultHeadline) resultHeadline.textContent = 'THEY LAUGHED!';
-            if (transferAnim) transferAnim.classList.remove('hidden');
-            if (transferFrom) transferFrom.innerHTML = `<span id="transfer-from-name">${targetName}</span><div class="token-coin minus">-1 🪙</div>`;
-            if (transferTo) transferTo.innerHTML = `<span id="transfer-to-name">${jokerName}</span><div class="token-coin plus">+1 🪙</div>`;
-            if (resultDesc) resultDesc.textContent = `${jokerName} steals 1 Laugh Token from ${targetName}!`;
-          } else {
-            if (resultIcon) resultIcon.textContent = '😐';
-            if (resultHeadline) resultHeadline.textContent = 'POKER FACE!';
-            if (transferAnim) transferAnim.classList.add('hidden');
-            if (resultDesc) resultDesc.textContent = `${targetName} kept a straight face! No tokens exchanged.`;
-          }
-        }
+        if (state.roundResult) renderResult();
         break;
     }
 
@@ -1247,14 +1301,14 @@
   if (btnStartTimer) btnStartTimer.addEventListener('click', startTimer);
   if (btnDoneEarly) btnDoneEarly.addEventListener('click', finishTimer);
 
-  if (btnAnswerYes) btnAnswerYes.addEventListener('click', () => handleAnswer(true));
-  if (btnAnswerNo) btnAnswerNo.addEventListener('click', () => handleAnswer(false));
+  if (btnAnswerYes) btnAnswerYes.addEventListener('click', () => handleAnswer(getWatcherIndices()));
+  if (btnAnswerNo) btnAnswerNo.addEventListener('click', () => handleAnswer([]));
 
   if (btnNextRound) btnNextRound.addEventListener('click', handleNextRound);
 
   if (btnPlayAgain) {
     btnPlayAgain.addEventListener('click', () => {
-      startNewGame(state.p1Name, state.p2Name, 1, state.startingTokens || settings.startingTokens);
+      startNewGame(state.players.map((p) => p.name), 0, state.startingTokens || settings.startingTokens);
     });
   }
 
@@ -1295,6 +1349,10 @@
     finishTimer,
     handleAnswer,
     handleNextRound,
+    getActivePlayerIndices,
+    getWatcherIndices,
+    getFinalRanking,
+    migrateSavedState,
     resumeGame,
     switchScreen,
     getDeck,

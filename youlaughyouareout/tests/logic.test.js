@@ -144,79 +144,79 @@ test('deck state persists to and reloads from localStorage', () => {
 // 4. Game Initialization
 test('startNewGame initializes players, 3 tokens each (default), round 1, and handoff screen', () => {
   localStorage.clear();
-  ylyo.startNewGame('Alice', 'Bob', 1);
+  ylyo.startNewGame(['Alice', 'Bob'], 0);
   const state = ylyo.getState();
   
-  assert.strictEqual(state.p1Name, 'Alice');
-  assert.strictEqual(state.p2Name, 'Bob');
-  assert.strictEqual(state.p1Tokens, 3);
-  assert.strictEqual(state.p2Tokens, 3);
-  assert.strictEqual(state.currentJoker, 1);
+  assert.deepStrictEqual(state.players.map((p) => p.name), ['Alice', 'Bob']);
+  assert.deepStrictEqual(state.players.map((p) => p.tokens), [3, 3]);
+  assert.strictEqual(state.currentJoker, 0);
   assert.strictEqual(state.round, 1);
   assert.strictEqual(state.screen, 'handoff');
 });
 
 // 5. Token Transfer on Laugh
 test('when target laughs, Joker steals 1 token from target', () => {
-  ylyo.startNewGame('Alice', 'Bob', 1); // Alice is Joker, Bob is Target
+  ylyo.startNewGame(['Alice', 'Bob'], 0); // Alice is Joker, Bob is Target
   
-  ylyo.handleAnswer(true); // Bob laughed
+  ylyo.handleAnswer([1]); // Bob laughed
   const state = ylyo.getState();
   
-  assert.strictEqual(state.p1Tokens, 4, 'Alice (Joker) should gain 1 token (3 -> 4)');
-  assert.strictEqual(state.p2Tokens, 2, 'Bob (Target) should lose 1 token (3 -> 2)');
+  assert.strictEqual(state.players[0].tokens, 4, 'Alice (Joker) should gain 1 token (3 -> 4)');
+  assert.strictEqual(state.players[1].tokens, 2, 'Bob (Target) should lose 1 token (3 -> 2)');
   assert.strictEqual(state.screen, 'result');
-  assert.strictEqual(state.roundResult.laughed, true);
+  assert.deepStrictEqual(state.roundResult.laughers, [1]);
 });
 
 // 6. Straight Face (No Token Transfer)
 test('when target keeps a straight face, no tokens are exchanged', () => {
-  ylyo.startNewGame('Alice', 'Bob', 1);
+  ylyo.startNewGame(['Alice', 'Bob'], 0);
   
-  ylyo.handleAnswer(false); // Bob did NOT laugh
+  ylyo.handleAnswer([]); // Bob did NOT laugh
   const state = ylyo.getState();
   
-  assert.strictEqual(state.p1Tokens, 3, 'Alice tokens remain unchanged');
-  assert.strictEqual(state.p2Tokens, 3, 'Bob tokens remain unchanged');
+  assert.strictEqual(state.players[0].tokens, 3, 'Alice tokens remain unchanged');
+  assert.strictEqual(state.players[1].tokens, 3, 'Bob tokens remain unchanged');
   assert.strictEqual(state.screen, 'result');
-  assert.strictEqual(state.roundResult.laughed, false);
+  assert.deepStrictEqual(state.roundResult.laughers, []);
 });
 
 // 7. Role Swap (Joker Swap) between rounds
 test('handleNextRound swaps Joker and advances round when game continues', () => {
-  ylyo.startNewGame('Alice', 'Bob', 1);
-  ylyo.handleAnswer(false); // result screen
+  ylyo.startNewGame(['Alice', 'Bob'], 0);
+  ylyo.handleAnswer([]); // result screen
   
   ylyo.handleNextRound();
   let state = ylyo.getState();
   
-  assert.strictEqual(state.currentJoker, 2, 'Joker should swap from 1 (Alice) to 2 (Bob)');
+  assert.strictEqual(state.currentJoker, 1, 'Joker should swap from 0 (Alice) to 1 (Bob)');
   assert.strictEqual(state.round, 2, 'Round should advance to 2');
   assert.strictEqual(state.screen, 'handoff');
   
   // Target is now Alice; if Alice laughs, Bob steals 1 token
-  ylyo.handleAnswer(true);
+  ylyo.handleAnswer([0]);
   state = ylyo.getState();
-  assert.strictEqual(state.p2Tokens, 4, 'Bob (Joker) should have 4 tokens (3 -> 4)');
-  assert.strictEqual(state.p1Tokens, 2, 'Alice (Target) should have 2 tokens (3 -> 2)');
+  assert.strictEqual(state.players[1].tokens, 4, 'Bob (Joker) should have 4 tokens (3 -> 4)');
+  assert.strictEqual(state.players[0].tokens, 2, 'Alice (Target) should have 2 tokens (3 -> 2)');
   
   ylyo.handleNextRound();
   state = ylyo.getState();
-  assert.strictEqual(state.currentJoker, 1, 'Joker should swap back to 1');
+  assert.strictEqual(state.currentJoker, 0, 'Joker should swap back to 0');
   assert.strictEqual(state.round, 3, 'Round should advance to 3');
 });
 
 // 8. Game End Condition
 test('game ends when a player reaches 0 tokens and announces correct winner', () => {
-  ylyo.startNewGame('Alice', 'Bob', 1);
+  ylyo.startNewGame(['Alice', 'Bob'], 0);
   // Set tokens to 9 vs 1
-  ylyo.setState({ p1Tokens: 9, p2Tokens: 1, currentJoker: 1 });
+  ylyo.getState().players[0].tokens = 9;
+  ylyo.getState().players[1].tokens = 1;
+  ylyo.setState({ currentJoker: 0 });
   
   // Bob laughs -> Alice takes Bob's last token (10 vs 0)
-  ylyo.handleAnswer(true);
+  ylyo.handleAnswer([1]);
   let state = ylyo.getState();
-  assert.strictEqual(state.p1Tokens, 10);
-  assert.strictEqual(state.p2Tokens, 0);
+  assert.strictEqual(state.players[0].tokens, 10);
+  assert.strictEqual(state.players[1].tokens, 0);
   
   ylyo.handleNextRound();
   state = ylyo.getState();
@@ -228,24 +228,25 @@ test('game ends when a player reaches 0 tokens and announces correct winner', ()
 // 9. Game State Persistence across Sessions
 test('in-progress game state saves to and reloads from localStorage', () => {
   localStorage.clear();
-  ylyo.startNewGame('Charlie', 'Dana', 2);
-  ylyo.setState({ p1Tokens: 7, p2Tokens: 3, round: 4, screen: 'handoff' });
+  ylyo.startNewGame(['Charlie', 'Dana'], 1);
+  ylyo.getState().players[0].tokens = 7;
+  ylyo.getState().players[1].tokens = 3;
+  ylyo.setState({ round: 4, screen: 'handoff' });
   
   const savedStateStr = localStorage.getItem('ylyo_game_state_v1');
   assert(savedStateStr, 'Active game must be saved to localStorage');
   const savedState = JSON.parse(savedStateStr);
   
-  assert.strictEqual(savedState.p1Name, 'Charlie');
-  assert.strictEqual(savedState.p2Name, 'Dana');
-  assert.strictEqual(savedState.p1Tokens, 7);
-  assert.strictEqual(savedState.p2Tokens, 3);
+  assert.deepStrictEqual(savedState.players.map((p) => p.name), ['Charlie', 'Dana']);
+  assert.deepStrictEqual(savedState.players.map((p) => p.tokens), [7, 3]);
+  assert.strictEqual(savedState.currentJoker, 1);
   assert.strictEqual(savedState.round, 4);
 });
 
 // 10. Resume Bug: Setup screen at launch must not wipe saved game across multiple reloads
 test('saved game survives load, reload, reload and timer resumes to dare screen', () => {
   localStorage.clear();
-  ylyo.startNewGame('Alice', 'Bob', 1);
+  ylyo.startNewGame(['Alice', 'Bob'], 0);
   ylyo.showDare();
   const dare = ylyo.getState().currentDare;
   assert(dare, 'Dare should be drawn');
@@ -288,20 +289,20 @@ test('saved game survives load, reload, reload and timer resumes to dare screen'
 test('token choice initializes 3 (default) or 5 tokens each and ends at 0', () => {
   localStorage.clear();
   // Default tokens should be 3
-  ylyo.startNewGame('Alice', 'Bob', 1);
-  assert.strictEqual(ylyo.getState().p1Tokens, 3, 'Default tokens for P1 should be 3');
-  assert.strictEqual(ylyo.getState().p2Tokens, 3, 'Default tokens for P2 should be 3');
+  ylyo.startNewGame(['Alice', 'Bob'], 0);
+  assert.deepStrictEqual(ylyo.getState().players.map((p) => p.tokens), [3, 3], 'Default tokens should be 3');
 
   // Can choose 5 tokens
-  ylyo.startNewGame('Alice', 'Bob', 1, 5);
-  assert.strictEqual(ylyo.getState().p1Tokens, 5, 'Explicit 5 tokens for P1');
-  assert.strictEqual(ylyo.getState().p2Tokens, 5, 'Explicit 5 tokens for P2');
+  ylyo.startNewGame(['Alice', 'Bob'], 0, 5);
+  assert.deepStrictEqual(ylyo.getState().players.map((p) => p.tokens), [5, 5], 'Explicit 5 tokens');
 
   // Game with 3 tokens ends properly when a player loses 3 tokens
-  ylyo.startNewGame('Alice', 'Bob', 1, 3);
-  ylyo.setState({ p1Tokens: 5, p2Tokens: 1, currentJoker: 1 });
-  ylyo.handleAnswer(true); // Alice takes Bob's last token -> Bob hits 0
-  assert.strictEqual(ylyo.getState().p2Tokens, 0);
+  ylyo.startNewGame(['Alice', 'Bob'], 0, 3);
+  ylyo.getState().players[0].tokens = 5;
+  ylyo.getState().players[1].tokens = 1;
+  ylyo.setState({ currentJoker: 0 });
+  ylyo.handleAnswer([1]); // Alice takes Bob's last token -> Bob hits 0
+  assert.strictEqual(ylyo.getState().players[1].tokens, 0);
   ylyo.handleNextRound();
   assert.strictEqual(ylyo.getState().screen, 'win');
   assert.strictEqual(ylyo.getState().winner, 'Alice');
@@ -310,13 +311,13 @@ test('token choice initializes 3 (default) or 5 tokens each and ends at 0', () =
 // 12. Reroll: Once per player per game
 test('reroll/skip dare works once per player per game, discards dare, and persists', () => {
   localStorage.clear();
-  ylyo.startNewGame('Alice', 'Bob', 1); // Alice is Joker (P1)
+  ylyo.startNewGame(['Alice', 'Bob'], 0); // Alice is Joker (P1)
   ylyo.showDare();
   
   const initialDare = ylyo.getState().currentDare;
   assert(initialDare, 'Initial dare must be set');
-  assert.strictEqual(ylyo.getState().p1Skips, 1, 'P1 should start with 1 skip');
-  assert.strictEqual(ylyo.getState().p2Skips, 1, 'P2 should start with 1 skip');
+  assert.strictEqual(ylyo.getState().players[0].skips, 1, 'P1 should start with 1 skip');
+  assert.strictEqual(ylyo.getState().players[1].skips, 1, 'P2 should start with 1 skip');
   
   const skipBtn = document.getElementById('btn-skip-dare');
   assert.strictEqual(skipBtn.disabled, false, 'Skip button should be enabled');
@@ -326,7 +327,7 @@ test('reroll/skip dare works once per player per game, discards dare, and persis
   ylyo.skipDare();
   const skippedDare = ylyo.getState().currentDare;
   assert.notStrictEqual(skippedDare.id, initialDare.id, 'New dare must be drawn');
-  assert.strictEqual(ylyo.getState().p1Skips, 0, 'P1 should now have 0 skips');
+  assert.strictEqual(ylyo.getState().players[0].skips, 0, 'P1 should now have 0 skips');
   assert.strictEqual(skipBtn.disabled, true, 'Skip button must be disabled after use');
   assert.strictEqual(skipBtn.textContent, 'Skip used (0 left)');
 
@@ -335,28 +336,28 @@ test('reroll/skip dare works once per player per game, discards dare, and persis
   assert.strictEqual(ylyo.getState().currentDare.id, skippedDare.id, 'Dare should not change on second skip');
 
   // Advance to next round: Bob becomes Joker (P2)
-  ylyo.handleAnswer(false);
+  ylyo.handleAnswer([]);
   ylyo.handleNextRound();
-  assert.strictEqual(ylyo.getState().currentJoker, 2, 'Bob should now be Joker');
+  assert.strictEqual(ylyo.getState().currentJoker, 1, 'Bob should now be Joker');
   ylyo.showDare();
 
   // Bob has NOT used his skip yet
   assert.strictEqual(skipBtn.disabled, false, 'Bob should still have his skip enabled');
   assert.strictEqual(skipBtn.textContent, 'Skip this dare (1 left)');
-  assert.strictEqual(ylyo.getState().p2Skips, 1);
+  assert.strictEqual(ylyo.getState().players[1].skips, 1);
 
   // Bob uses his skip
   const bobDare1 = ylyo.getState().currentDare;
   ylyo.skipDare();
   const bobDare2 = ylyo.getState().currentDare;
   assert.notStrictEqual(bobDare2.id, bobDare1.id, 'Bob gets a new dare after skipping');
-  assert.strictEqual(ylyo.getState().p2Skips, 0);
+  assert.strictEqual(ylyo.getState().players[1].skips, 0);
   assert.strictEqual(skipBtn.disabled, true);
 
   // Advance to round 3: Alice becomes Joker again
-  ylyo.handleAnswer(false);
+  ylyo.handleAnswer([]);
   ylyo.handleNextRound();
-  assert.strictEqual(ylyo.getState().currentJoker, 1, 'Alice is Joker again');
+  assert.strictEqual(ylyo.getState().currentJoker, 0, 'Alice is Joker again');
   ylyo.showDare();
   // Alice already used her skip in round 1, so button must be disabled
   assert.strictEqual(skipBtn.disabled, true, 'Alice should have skip disabled in later round');
@@ -393,15 +394,15 @@ test('deck loading drops unknown IDs and adds new ones from source', () => {
 
 // 14. Straight-face result screen hides transfer animation
 test('straight-face result hides transfer animation and laugh result shows it', () => {
-  ylyo.startNewGame('Alice', 'Bob', 1);
+  ylyo.startNewGame(['Alice', 'Bob'], 0);
   
   // When straight face: no tokens move, transfer animation hidden
-  ylyo.handleAnswer(false);
+  ylyo.handleAnswer([]);
   const transferAnim = document.getElementById('transfer-anim');
   assert(transferAnim.classList.contains('hidden'), 'transfer-anim must have hidden class on straight face');
 
   // When laughed: token transferred, transfer animation shown
-  ylyo.handleAnswer(true);
+  ylyo.handleAnswer([1]);
   assert(!transferAnim.classList.contains('hidden'), 'transfer-anim must not have hidden class when laughed');
 });
 
@@ -481,7 +482,7 @@ test('timer value is used by the countdown', () => {
   const app = window.__ylyo;
 
   app.updateSettings({ timerDuration: 90 }); // 1:30
-  app.startNewGame('Alice', 'Bob', 1);
+  app.startNewGame(['Alice', 'Bob'], 0);
   app.showDare();
 
   // Button and goal text
@@ -508,12 +509,11 @@ test('token setting applies to a new game', () => {
   const app = window.__ylyo;
 
   app.updateSettings({ startingTokens: 6 });
-  app.startNewGame('Alice', 'Bob', 1);
+  app.startNewGame(['Alice', 'Bob'], 0);
 
   const state = app.getState();
   assert.strictEqual(state.startingTokens, 6);
-  assert.strictEqual(state.p1Tokens, 6);
-  assert.strictEqual(state.p2Tokens, 6);
+  assert.deepStrictEqual(state.players.map((p) => p.tokens), [6, 6]);
 
   const ruleElem = document.getElementById('rule-token-count');
   if (ruleElem) {
@@ -547,7 +547,7 @@ test('category filter (the deck only yields enabled categories, the last categor
   assert.strictEqual(app.getSettings().categories.Animals, true, 'Last enabled category cannot be disabled');
 
   // Verify all drawn dares are from Animals category, even across reshuffle (>25 draws)
-  app.startNewGame('Alice', 'Bob', 1);
+  app.startNewGame(['Alice', 'Bob'], 0);
   for (let i = 0; i < 30; i++) {
     app.showDare();
     const dare = app.getState().currentDare;
@@ -564,18 +564,16 @@ test('skips setting 0–3', () => {
 
   // 0 skips
   app.updateSettings({ skipsPerPlayer: 0 });
-  app.startNewGame('Alice', 'Bob', 1);
-  assert.strictEqual(app.getState().p1Skips, 0);
-  assert.strictEqual(app.getState().p2Skips, 0);
+  app.startNewGame(['Alice', 'Bob'], 0);
+  assert.deepStrictEqual(app.getState().players.map((p) => p.skips), [0, 0]);
   app.showDare();
   const skipBtn = document.getElementById('btn-skip-dare');
   assert(skipBtn.classList.contains('hidden'), 'Skip button must be hidden when skips is 0');
 
   // 2 skips
   app.updateSettings({ skipsPerPlayer: 2 });
-  app.startNewGame('Alice', 'Bob', 1);
-  assert.strictEqual(app.getState().p1Skips, 2);
-  assert.strictEqual(app.getState().p2Skips, 2);
+  app.startNewGame(['Alice', 'Bob'], 0);
+  assert.deepStrictEqual(app.getState().players.map((p) => p.skips), [2, 2]);
   app.showDare();
   assert(!skipBtn.classList.contains('hidden'), 'Skip button must be visible when skips is 2');
   assert.strictEqual(skipBtn.disabled, false);
@@ -586,7 +584,7 @@ test('skips setting 0–3', () => {
   app.skipDare();
   const dare2 = app.getState().currentDare;
   assert.notStrictEqual(dare2.id, dare1.id);
-  assert.strictEqual(app.getState().p1Skips, 1);
+  assert.strictEqual(app.getState().players[0].skips, 1);
   assert.strictEqual(skipBtn.disabled, false);
   assert(skipBtn.textContent.includes('1 left'));
 
@@ -594,7 +592,7 @@ test('skips setting 0–3', () => {
   app.skipDare();
   const dare3 = app.getState().currentDare;
   assert.notStrictEqual(dare3.id, dare2.id);
-  assert.strictEqual(app.getState().p1Skips, 0);
+  assert.strictEqual(app.getState().players[0].skips, 0);
   assert.strictEqual(skipBtn.disabled, true);
   assert(skipBtn.textContent.includes('0 left'));
 
@@ -610,8 +608,9 @@ test('home screen resume button shows score and resumes game', () => {
   require('../assets/app.js');
   let app = window.__ylyo;
 
-  app.startNewGame('Ana', 'Ben', 1);
-  app.setState({ p1Tokens: 3, p2Tokens: 2, round: 2 });
+  app.startNewGame(['Ana', 'Ben'], 0);
+  app.getState().players[1].tokens = 2;
+  app.setState({ round: 2 });
 
   // Cold launch
   delete require.cache[require.resolve('../assets/app.js')];
@@ -650,12 +649,152 @@ test('android back button navigation', () => {
   assert.strictEqual(app.getState().screen, 'setup', 'Back from settings should return to setup');
 
   // Mid-game: opens modal quit dialog
-  app.startNewGame('Alice', 'Bob', 1);
+  app.startNewGame(['Alice', 'Bob'], 0);
   assert.strictEqual(app.getState().screen, 'handoff');
   const modalQuit = document.getElementById('modal-quit');
   assert(modalQuit.classList.contains('hidden'));
   assert.strictEqual(window.onAndroidBack(), true);
   assert(!modalQuit.classList.contains('hidden'), 'Mid-game back should show modal quit');
+});
+
+// ---- 2-4 player tests ----
+function freshApp() {
+  localStorage.clear();
+  delete require.cache[require.resolve('../assets/app.js')];
+  require('../assets/app.js');
+  return window.__ylyo;
+}
+
+test('4 players: every laughing watcher gives 1 token to the Joker', () => {
+  const ylyo = freshApp();
+  ylyo.startNewGame(['A', 'B', 'C', 'D'], 0);
+  ylyo.handleAnswer([1, 3]);
+  const p = ylyo.getState().players;
+  assert.deepStrictEqual(p.map((x) => x.tokens), [5, 2, 3, 2]);
+  assert.deepStrictEqual(ylyo.getState().roundResult.laughers, [1, 3]);
+});
+
+test('3 players: nobody laughs means no transfer', () => {
+  const ylyo = freshApp();
+  ylyo.startNewGame(['A', 'B', 'C'], 1);
+  ylyo.handleAnswer([]);
+  assert.deepStrictEqual(ylyo.getState().players.map((x) => x.tokens), [3, 3, 3]);
+});
+
+test('handleAnswer ignores the Joker and out players in laughers', () => {
+  const ylyo = freshApp();
+  ylyo.startNewGame(['A', 'B', 'C'], 0);
+  ylyo.setState({ players: [
+    { name: 'A', tokens: 3, skips: 1, outRound: null },
+    { name: 'B', tokens: 0, skips: 1, outRound: 1 },
+    { name: 'C', tokens: 3, skips: 1, outRound: null }] });
+  ylyo.handleAnswer([0, 1, 2]);
+  assert.deepStrictEqual(ylyo.getState().players.map((x) => x.tokens), [4, 0, 2]);
+});
+
+test('watcher at 0 is out and Joker rotation skips them, wrapping around', () => {
+  const ylyo = freshApp();
+  ylyo.startNewGame(['A', 'B', 'C', 'D'], 2);
+  const s = ylyo.getState();
+  s.players[3].tokens = 1;
+  ylyo.handleAnswer([3]);          // D out in round 1
+  assert.strictEqual(s.players[3].outRound, 1);
+  ylyo.handleNextRound();          // next after C (2) is D (out) -> wraps to A (0)
+  assert.strictEqual(s.currentJoker, 0);
+  assert.deepStrictEqual(ylyo.getWatcherIndices(), [1, 2]);
+  assert.deepStrictEqual(ylyo.getActivePlayerIndices(), [0, 1, 2]);
+});
+
+test('all watchers out in one round: game ends, Joker wins, losers tie in ranking', () => {
+  const ylyo = freshApp();
+  ylyo.startNewGame(['A', 'B', 'C'], 1);
+  const s = ylyo.getState();
+  s.players[0].tokens = 1; s.players[2].tokens = 1;
+  ylyo.handleAnswer([0, 2]);
+  ylyo.handleNextRound();
+  assert.strictEqual(s.screen, 'win');
+  assert.strictEqual(s.winner, 'B');
+  assert.deepStrictEqual(ylyo.getFinalRanking(), [1, 0, 2]);
+});
+
+test('final ranking puts the last player out above earlier ones', () => {
+  const ylyo = freshApp();
+  ylyo.startNewGame(['A', 'B', 'C', 'D'], 0);
+  ylyo.setState({ round: 7, players: [
+    { name: 'A', tokens: 12, skips: 0, outRound: null },
+    { name: 'B', tokens: 0, skips: 0, outRound: 2 },
+    { name: 'C', tokens: 0, skips: 0, outRound: 6 },
+    { name: 'D', tokens: 0, skips: 0, outRound: 4 }] });
+  assert.deepStrictEqual(ylyo.getFinalRanking(), [0, 2, 3, 1]);
+});
+
+test('startNewGame rejects fewer than 2 or more than 4 players; blank names default', () => {
+  const ylyo = freshApp();
+  assert.throws(() => ylyo.startNewGame(['A'], 0));
+  assert.throws(() => ylyo.startNewGame(['A', 'B', 'C', 'D', 'E'], 0));
+  ylyo.startNewGame(['A', '  ', 'C'], 0);
+  assert.strictEqual(ylyo.getState().players[1].name, 'Player 2');
+});
+
+test('skips are tracked per player in a 3-player game', () => {
+  const ylyo = freshApp();
+  ylyo.startNewGame(['A', 'B', 'C'], 0);
+  ylyo.showDare();
+  ylyo.skipDare();
+  const dare = ylyo.getState().currentDare;
+  ylyo.skipDare(); // refused
+  assert.strictEqual(ylyo.getState().currentDare.id, dare.id);
+  assert.deepStrictEqual(ylyo.getState().players.map((p) => p.skips), [0, 1, 1]);
+});
+
+test('old 2-player save on the question screen migrates and resumes', () => {
+  localStorage.clear();
+  localStorage.setItem('ylyo_game_state_v1', JSON.stringify({
+    screen: 'question', round: 4, currentJoker: 2,
+    p1Name: 'Alice', p2Name: 'Bob', p1Tokens: 2, p2Tokens: 4,
+    p1Skips: 0, p2Skips: 1, startingTokens: 3, startingSkips: 1 }));
+  delete require.cache[require.resolve('../assets/app.js')];
+  require('../assets/app.js');
+  const app = window.__ylyo;
+  app.resumeGame();
+  const s = app.getState();
+  assert.deepStrictEqual(s.players, [
+    { name: 'Alice', tokens: 2, skips: 0, outRound: null },
+    { name: 'Bob', tokens: 4, skips: 1, outRound: null }]);
+  assert.strictEqual(s.currentJoker, 1);
+  assert.strictEqual(s.screen, 'question');
+  assert.deepStrictEqual(app.getWatcherIndices(), [0]);
+});
+
+test('migrateSavedState converts old results and passes new or bad input', () => {
+  const app = freshApp();
+  const m = app.migrateSavedState({ screen: 'result', round: 3, currentJoker: 1,
+    p1Name: 'A', p2Name: 'B', p1Tokens: 4, p2Tokens: 0, p1Skips: 1, p2Skips: 1,
+    roundResult: { laughed: true } });
+  assert.deepStrictEqual(m.roundResult, { laughers: [1] });
+  assert.strictEqual(m.players[1].outRound, 3);
+  assert.strictEqual(m.players[0].outRound, null);
+  const fresh = { players: [{ name: 'A', tokens: 1, skips: 0, outRound: null }], currentJoker: 0 };
+  assert.strictEqual(app.migrateSavedState(fresh), fresh);
+  assert.strictEqual(app.migrateSavedState({ foo: 1 }), null);
+  assert.strictEqual(app.migrateSavedState(null), null);
+});
+
+test('3-player game saved on the question screen reloads with the same Joker and watchers', () => {
+  const app0 = freshApp();
+  app0.startNewGame(['A', 'B', 'C'], 2);
+  app0.handleAnswer([0]);
+  app0.switchScreen('question');
+  const before = JSON.parse(JSON.stringify(app0.getState().players));
+  delete require.cache[require.resolve('../assets/app.js')];
+  require('../assets/app.js');
+  const app = window.__ylyo;
+  app.resumeGame();
+  const s = app.getState();
+  assert.deepStrictEqual(s.players, before);
+  assert.strictEqual(s.currentJoker, 2);
+  assert.strictEqual(s.screen, 'question');
+  assert.deepStrictEqual(app.getWatcherIndices(), [0, 1]);
 });
 
 console.log(`\nResults: ${passedTests} / ${totalTests} tests passed.`);
