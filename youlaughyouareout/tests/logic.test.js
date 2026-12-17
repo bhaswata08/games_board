@@ -690,6 +690,7 @@ test('handleAnswer ignores the Joker and out players in laughers', () => {
     { name: 'C', tokens: 3, skips: 1, outRound: null }] });
   ylyo.handleAnswer([0, 1, 2]);
   assert.deepStrictEqual(ylyo.getState().players.map((x) => x.tokens), [4, 0, 2]);
+  assert.deepStrictEqual(ylyo.getState().roundResult.laughers, [2]);
 });
 
 test('watcher at 0 is out and Joker rotation skips them, wrapping around', () => {
@@ -752,12 +753,14 @@ test('old 2-player save on the question screen migrates and resumes', () => {
   localStorage.setItem('ylyo_game_state_v1', JSON.stringify({
     screen: 'question', round: 4, currentJoker: 2,
     p1Name: 'Alice', p2Name: 'Bob', p1Tokens: 2, p2Tokens: 4,
-    p1Skips: 0, p2Skips: 1, startingTokens: 3, startingSkips: 1 }));
+    p1Skips: 0, p2Skips: 1, startingTokens: 3, startingSkips: 1,
+    roundResult: { laughed: true } }));
   delete require.cache[require.resolve('../assets/app.js')];
   require('../assets/app.js');
   const app = window.__ylyo;
   app.resumeGame();
   const s = app.getState();
+  assert.strictEqual(s.roundResult, null);
   assert.deepStrictEqual(s.players, [
     { name: 'Alice', tokens: 2, skips: 0, outRound: null },
     { name: 'Bob', tokens: 4, skips: 1, outRound: null }]);
@@ -778,6 +781,20 @@ test('migrateSavedState converts old results and passes new or bad input', () =>
   assert.strictEqual(app.migrateSavedState(fresh), fresh);
   assert.strictEqual(app.migrateSavedState({ foo: 1 }), null);
   assert.strictEqual(app.migrateSavedState(null), null);
+});
+
+test('startNewGame falls back to Joker 0 for a non-integer index', () => {
+  const app = freshApp();
+  app.startNewGame(['A', 'B', 'C'], 1.5);
+  assert.strictEqual(app.getState().currentJoker, 0);
+});
+
+test('handleNextRound clears roundResult', () => {
+  const app = freshApp();
+  app.startNewGame(['A', 'B', 'C'], 0);
+  app.handleAnswer([1]);
+  app.handleNextRound();
+  assert.strictEqual(app.getState().roundResult, null);
 });
 
 test('3-player game saved on the question screen reloads with the same Joker and watchers', () => {

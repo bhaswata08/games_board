@@ -613,8 +613,10 @@
       makePlayer(parsed.p2Name, parsed.p2Tokens, parsed.p2Skips, 'Player 2'),
     ];
     migrated.currentJoker = jokerIndex;
-    if (parsed.roundResult && parsed.roundResult.laughed !== undefined) {
+    if (parsed.screen === 'result' && parsed.roundResult && parsed.roundResult.laughed !== undefined) {
       migrated.roundResult = { laughers: parsed.roundResult.laughed ? [1 - jokerIndex] : [] };
+    } else {
+      migrated.roundResult = null;
     }
     return migrated;
   }
@@ -760,7 +762,7 @@
       skips: settings.skipsPerPlayer,
       outRound: null,
     }));
-    state.currentJoker = startingJokerIndex >= 0 && startingJokerIndex < names.length ? startingJokerIndex : 0;
+    state.currentJoker = Number.isInteger(startingJokerIndex) && startingJokerIndex >= 0 && startingJokerIndex < names.length ? startingJokerIndex : 0;
     state.round = 1;
     state.currentDare = null;
     state.winner = null;
@@ -977,6 +979,7 @@
     } while (state.players[next].outRound !== null);
     state.currentJoker = next;
     state.round += 1;
+    state.roundResult = null;
 
     goToHandoff();
   }
