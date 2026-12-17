@@ -394,7 +394,7 @@
       dareTimerGoal.textContent = formatTimerDurationText(settings.timerDuration);
     }
     if (dareTip && !dareTimerGoal) {
-      dareTip.innerHTML = `🎯 Goal: Make <strong id="dare-target-name">${escapeHtml(joinNames(getWatcherNames()))}</strong> laugh within <strong id="dare-timer-goal">${formatTimerDurationText(settings.timerDuration)}</strong>!`;
+      dareTip.innerHTML = `🎯 Goal: Make <strong id="dare-target-name">${joinNamesHtml(getWatcherNames())}</strong> laugh within <strong id="dare-timer-goal">${formatTimerDurationText(settings.timerDuration)}</strong>!`;
     }
     if (btnStartTimer) {
       btnStartTimer.textContent = `Start ${formatTimerButton(settings.timerDuration)} ⏱️`;
@@ -744,7 +744,7 @@
   function updateScoreboard() {
     const n = state.players.length;
     buildScoreboard(n);
-    const maxCoins = n > 2 ? 5 : 10;
+    const maxCoins = n > 2 ? 5 : 9;
     state.players.forEach((p, i) => {
       const k = i + 1;
       const name = document.getElementById('score-name-p' + k);
@@ -821,7 +821,7 @@
   function goToHandoff() {
     if (roundIndicatorHandoff) roundIndicatorHandoff.textContent = `ROUND ${state.round}`;
     if (handoffJokerName) handoffJokerName.textContent = getJokerName();
-    if (handoffTargetName) handoffTargetName.textContent = joinNames(getWatcherNames());
+    if (handoffTargetName) handoffTargetName.innerHTML = joinNamesHtml(getWatcherNames());
 
     switchScreen('handoff');
   }
@@ -858,7 +858,7 @@
     if (dareCategory) dareCategory.textContent = categoryLabel(dare.category);
     if (deckCount) deckCount.textContent = `${remaining} remaining in deck`;
     if (dareText) dareText.textContent = dare.text;
-    if (dareTargetName) dareTargetName.textContent = joinNames(getWatcherNames());
+    if (dareTargetName) dareTargetName.innerHTML = joinNamesHtml(getWatcherNames());
 
     updateSkipButton();
     saveGameState();
@@ -872,7 +872,7 @@
     if (dareCategory) dareCategory.textContent = categoryLabel(dare.category);
     if (deckCount) deckCount.textContent = `${remaining} remaining in deck`;
     if (dareText) dareText.textContent = dare.text;
-    if (dareTargetName) dareTargetName.textContent = joinNames(getWatcherNames());
+    if (dareTargetName) dareTargetName.innerHTML = joinNamesHtml(getWatcherNames());
     if (dareTimerGoal) dareTimerGoal.textContent = formatTimerDurationText(settings.timerDuration);
     if (btnStartTimer) btnStartTimer.textContent = `Start ${formatTimerButton(settings.timerDuration)} ⏱️`;
 
@@ -1032,18 +1032,17 @@
       setClass(transferAnim, 'multi', n > 1);
       if (transferFrom) {
         transferFrom.innerHTML = n > 1
-          ? names.map((nm) => `<div class="transfer-row"><span>${escapeHtml(nm)}</span><div class="token-coin minus">-1 🪙</div></div>`).join('')
+          ? names.map((nm) => `<span class="transfer-name">${escapeHtml(nm)}</span><div class="token-coin minus">-1 🪙</div>`).join('')
           : `<span id="transfer-from-name">${escapeHtml(laughNames)}</span><div class="token-coin minus">-1 🪙</div>`;
       }
       if (transferTo) transferTo.innerHTML = `<span id="transfer-to-name">${escapeHtml(jokerName)}</span><div class="token-coin plus">+${n} 🪙</div>`;
-      if (resultDesc) resultDesc.textContent = `${jokerName} steals ${n === 1 ? '1 Laugh Token' : n + ' Laugh Tokens'} from ${laughNames}!`;
+      if (resultDesc) resultDesc.innerHTML = `${joinNamesHtml([jokerName])} steals ${n === 1 ? '1 Laugh Token' : n + ' Laugh Tokens'} from ${joinNamesHtml(names)}!`;
     } else {
       // Straight face: no transfer, hide transfer animation
-      const targetName = joinNames(getWatcherNames());
       if (resultIcon) resultIcon.textContent = '😐';
       if (resultHeadline) resultHeadline.textContent = 'POKER FACE!';
       if (transferAnim) transferAnim.classList.add('hidden');
-      if (resultDesc) resultDesc.textContent = `${targetName} kept a straight face! No tokens exchanged.`;
+      if (resultDesc) resultDesc.innerHTML = `${joinNamesHtml(getWatcherNames())} kept a straight face! No tokens exchanged.`;
     }
   }
 
@@ -1102,7 +1101,7 @@
     const winner = state.players[winnerIndex].name;
     state.winner = winner;
 
-    if (winnerName) winnerName.textContent = winner;
+    if (winnerName) winnerName.innerHTML = winner.split(/(\s+)/).map((w) => (/^\s+$/.test(w) ? w : `<span class="nb-fit">${escapeHtml(w)}</span>`)).join('');
 
     if (state.players.length === 2) {
       const loser = state.players[ranking[1]].name;
@@ -1123,12 +1122,23 @@
       if (finalScoreBox) {
         finalScoreBox.innerHTML = '';
         setClass(finalScoreBox, 'list', true);
-        ranking.forEach((i) => {
+        const outKey = (i) => (state.players[i].outRound === null ? Infinity : state.players[i].outRound);
+        ranking.forEach((i, pos) => {
+          const tied = pos > 0 && (outKey(ranking[pos - 1]) === outKey(i) || (pos + 1 < ranking.length && outKey(ranking[pos + 1]) === outKey(i)));
           const card = document.createElement('div');
           card.className = i === winnerIndex ? 'final-player winner' : 'final-player loser';
           const nm = document.createElement('div');
           nm.className = 'final-name';
-          nm.textContent = state.players[i].name;
+          const nmText = document.createElement('span');
+          nmText.className = 'final-name-text';
+          nmText.textContent = state.players[i].name;
+          nm.appendChild(nmText);
+          if (tied) {
+            const t = document.createElement('span');
+            t.className = 'final-tied';
+            t.textContent = 'tied';
+            nm.appendChild(t);
+          }
           const tk = document.createElement('div');
           tk.className = 'final-tokens';
           tk.textContent = `${state.players[i].tokens} 🪙`;
@@ -1223,6 +1233,7 @@
       setClass(countButtons[k], 'selected', Number(k) === n);
     });
     setClass(jokerPillsEl, 'multi', n > 2);
+    setClass(document.getElementById('screen-setup'), 'multi', n > 2);
   }
 
   Object.keys(countButtons).forEach((k) => {
@@ -1405,13 +1416,13 @@
       case 'handoff':
         if (roundIndicatorHandoff) roundIndicatorHandoff.textContent = `ROUND ${state.round}`;
         if (handoffJokerName) handoffJokerName.textContent = getJokerName();
-        if (handoffTargetName) handoffTargetName.textContent = joinNames(getWatcherNames());
+        if (handoffTargetName) handoffTargetName.innerHTML = joinNamesHtml(getWatcherNames());
         break;
       case 'dare':
         if (state.currentDare) {
           if (dareCategory) dareCategory.textContent = categoryLabel(state.currentDare.category);
           if (dareText) dareText.textContent = state.currentDare.text;
-          if (dareTargetName) dareTargetName.textContent = joinNames(getWatcherNames());
+          if (dareTargetName) dareTargetName.innerHTML = joinNamesHtml(getWatcherNames());
           const deck = getDeck();
           const remainingMatching = deck.filter((d) => isCategoryEnabled(d.category)).length;
           if (deckCount) deckCount.textContent = `${remainingMatching} remaining in deck`;

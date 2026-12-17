@@ -1507,26 +1507,43 @@ html, body {
 }
 .laugh-toggle.pressed .laugh-toggle-emoji { filter: none; opacity: 1; }
 
+/* 3-4 players: the same tight setup at any height so Start Game stays on screen */
+#screen-setup.multi .hero { padding: 2px 0 6px; }
+#screen-setup.multi .hero-icon-bounce { font-size: 1.6rem; }
+#screen-setup.multi .game-title { font-size: 1.65rem; margin-top: 2px; }
+#screen-setup.multi .tagline { display: none; }
+#screen-setup.multi .setup-card { padding: 10px 12px; gap: 5px; margin: 4px 0; }
+#screen-setup.multi .input-group label { margin-bottom: 2px; font-size: 0.75rem; }
+#screen-setup.multi .input-group input { padding: 8px 12px; font-size: 0.95rem; }
+#screen-setup.multi .joker-select-group { margin-top: 0; }
+#screen-setup.multi .player-count-group { margin-top: 0; }
+#screen-setup.multi .label-heading { font-size: 0.85rem; }
+#screen-setup.multi .sublabel { display: none; }
+#screen-setup.multi .pill-btn { padding: 7px 8px; font-size: 0.85rem; }
+#screen-setup.multi .rules-summary { padding: 6px 10px; gap: 3px; }
+#screen-setup.multi .rule-item { font-size: 0.74rem; line-height: 1.25; }
+#screen-setup.multi .bottom-actions { padding-top: 6px; gap: 6px; }
+#screen-setup.multi .btn-large { min-height: 48px; padding: 12px 18px; font-size: 1.1rem; }
+
 /* Result: several laughers stack vertically */
 .token-transfer-animation.multi {
   flex-direction: column;
   gap: 8px;
 }
 .token-transfer-animation.multi .transfer-from {
-  flex-direction: column;
-  gap: 8px;
   width: 100%;
-}
-.transfer-row {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto auto;
   justify-content: center;
-  gap: 16px;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
+  align-items: center;
+  justify-items: start;
+  column-gap: 16px;
+  row-gap: 8px;
 }
-.transfer-row span {
+.transfer-name {
+  justify-self: end;
+  text-align: right;
+  max-width: 100%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1535,7 +1552,7 @@ html, body {
   font-weight: 700;
   color: var(--text-muted);
 }
-.transfer-row .token-coin { padding: 4px 14px; flex-shrink: 0; }
+.token-transfer-animation.multi .transfer-from .token-coin { padding: 4px 14px; }
 .token-transfer-animation.multi .transfer-arrow { transform: rotate(90deg); font-size: 1.4rem; }
 .result-out { margin-top: 10px; }
 .result-out:empty { display: none; }
@@ -1560,9 +1577,23 @@ html, body {
 }
 .final-score-box.list .final-name {
   min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.final-score-box.list .final-name-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.final-tied {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 .final-score-box.list .final-tokens { font-size: 1.3rem; flex-shrink: 0; }
 .final-score-box.list .final-player.loser { opacity: 0.8; }
@@ -1578,7 +1609,9 @@ html, body {
 
 /* Hyphenated names stay on one line */
 .nb { white-space: nowrap; }
-#winner-name { white-space: nowrap; }
+#winner-name { overflow-wrap: anywhere; }
+/* Winner words stay whole unless one is wider than the card, then it breaks */
+.nb-fit { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 
 /* Home Resume button with 3-4 players: title, then one entry per player */
 #btn-resume-game .resume-title { display: block; }

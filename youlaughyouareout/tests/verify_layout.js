@@ -112,6 +112,16 @@ async function run() {
       mobile: true,
     });
 
+    // 0. Start Game stays above the fold for 2, 3 and 4 players
+    for (const count of [2, 3, 4]) {
+      await cdp.eval(`window.__ylyo.switchScreen('setup'); document.getElementById('player-count-${count}').click();`);
+      await sleep(500); // let pill transitions settle
+      const startPos = await cdp.eval(`(() => { const r = document.getElementById('btn-start-game').getBoundingClientRect(); const sc = document.getElementById('screen-setup'); return { top: r.top, bottom: r.bottom, scrolls: sc.scrollHeight - sc.clientHeight, limit: sc.getBoundingClientRect().bottom }; })()`);
+      console.log(`Setup ${count} players: Start Game top=${Math.round(startPos.top)} bottom=${Math.round(startPos.bottom)} of ${vp.height} (screen bottom=${Math.round(startPos.limit)}, overflow=${startPos.scrolls}px)`);
+      check(startPos.top >= 0 && startPos.bottom <= startPos.limit && startPos.scrolls <= 0, `setup ${count}p: Start Game is not within the viewport height`);
+    }
+    await cdp.eval(`window.__ylyo.setPlayerCount(2);`);
+
     // 1. Setup screen metrics
     await cdp.eval(`window.__ylyo.switchScreen('setup');`);
     const setupMetrics = await cdp.eval(`
@@ -227,6 +237,30 @@ async function run() {
     console.log('Scoreboard 10 vs 0:');
     console.log(`  P1 height=${score10v0.p1Height}px, P2 height=${score10v0.p2Height}px`);
     console.log(`  P1 has ${score10v0.p1CoinCount} coins wrapped into ${score10v0.distinctRows} rows`);
+
+    // 5b. 2-player 14 vs 6: coin rows must not collide with the token count
+    await cdp.eval(`
+      window.__ylyo.startNewGame(['Ana', 'Ben'], 0, 14);
+      window.__ylyo.getState().players[1].tokens = 6;
+      window.__ylyo.switchScreen('handoff');
+    `);
+    const coins14 = await cdp.eval(`
+      (() => {
+        const out = {};
+        [1, 2].forEach((k) => {
+          const row = document.getElementById('tokens-p' + k).getBoundingClientRect();
+          const cnt = document.getElementById('count-p' + k).getBoundingClientRect();
+          const kids = Array.from(document.getElementById('tokens-p' + k).children).map((c) => c.getBoundingClientRect());
+          const rows = new Set(kids.map((r) => Math.round(r.top))).size;
+          const hit = kids.some((r) => r.left < cnt.right && cnt.left < r.right && r.top < cnt.bottom && cnt.top < r.bottom);
+          out['p' + k] = { rows, hit, below: row.bottom <= cnt.top + 1 || cnt.bottom <= row.top + 1 };
+        });
+        return out;
+      })()
+    `);
+    console.log('Scoreboard 14 vs 6: ' + JSON.stringify(coins14));
+    check(coins14.p1.rows <= 2 && !coins14.p1.hit && coins14.p1.below, '14 tokens: coin row overlaps token count');
+    check(coins14.p2.rows <= 2 && !coins14.p2.hit && coins14.p2.below, '6 tokens: coin row overlaps token count');
 
     // 6. Four players with 16-character names: scoreboard, laugh toggles, buttons
     const longNames = ['Bartholomew-Jane', 'Maximilian-Rose', 'Wolfeschlegel-X', 'Christopher-Lee'];

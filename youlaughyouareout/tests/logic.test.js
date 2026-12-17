@@ -985,14 +985,16 @@ test('scoreboard: 2 players keep the two-card layout, 3-4 are compact with OUT c
   assert.strictEqual(el('score-name-p4').textContent, 'D');
 });
 
+const plain = (s) => s.replace(/<[^>]*>/g, '');
+
 test('handoff names every watcher', () => {
   const app = freshApp();
   app.startNewGame(['A', 'B', 'C', 'D'], 0, 3);
-  assert.strictEqual(el('handoff-target-name').textContent, 'B, C and D');
+  assert.strictEqual(plain(el('handoff-target-name').innerHTML), 'B, C and D');
   app.startNewGame(['A', 'B', 'C'], 0, 3);
-  assert.strictEqual(el('handoff-target-name').textContent, 'B and C');
+  assert.strictEqual(plain(el('handoff-target-name').innerHTML), 'B and C');
   app.startNewGame(['A', 'B'], 0, 3);
-  assert.strictEqual(el('handoff-target-name').textContent, 'B');
+  assert.strictEqual(plain(el('handoff-target-name').innerHTML), 'B');
 });
 
 test('win screen lists every player in ranking order with final tokens', () => {
@@ -1008,11 +1010,34 @@ test('win screen lists every player in ranking order with final tokens', () => {
   app.switchScreen('result');
   el('btn-next-round').click();
   const box = el('final-score-box');
-  assert.deepStrictEqual(box.children.map((c) => c.children[0].textContent), ['A', 'B', 'C', 'D']);
+  assert.deepStrictEqual(box.children.map((c) => c.children[0].children[0].textContent), ['A', 'B', 'C', 'D']);
   assert.deepStrictEqual(box.children.map((c) => c.children[1].textContent), ['6 🪙', '0 🪙', '0 🪙', '0 🪙']);
   assert.deepStrictEqual(box.children.map((c) => c.className), ['final-player winner', 'final-player loser', 'final-player loser', 'final-player loser']);
-  assert.strictEqual(el('winner-name').textContent, 'A');
+  assert.strictEqual(plain(el('winner-name').innerHTML), 'A');
   assert.strictEqual(el('win-reason').textContent, 'Last one standing!');
+});
+
+test('win screen marks players who went out in the same round as tied', () => {
+  const app = freshApp();
+  app.startNewGame(['A', 'B', 'C', 'D'], 0, 1);
+  const s = app.getState();
+  s.players[1].tokens = 0; s.players[1].outRound = 2;
+  s.players[2].tokens = 0; s.players[2].outRound = 2;
+  s.players[3].tokens = 0; s.players[3].outRound = 1;
+  s.round = 3;
+  s.roundResult = { laughers: [1] };
+  app.switchScreen('result');
+  el('btn-next-round').click();
+  const tied = el('final-score-box').children.map((c) => c.children[0].children.length > 1);
+  assert.deepStrictEqual(tied, [false, true, true, false]);
+});
+
+test('2-player scoreboard caps coins at 9 so the overflow label fits', () => {
+  const app = freshApp();
+  app.startNewGame(['A', 'B'], 0, 14);
+  const box = el('tokens-p1');
+  assert.strictEqual(box.children.filter((c) => c.textContent === '🪙').length, 9);
+  assert.strictEqual(box.children[9].textContent, '+5');
 });
 
 test('result screen names every laugher and who went out this round', () => {
@@ -1035,11 +1060,11 @@ test('handoff after a player goes out names only the players still in', () => {
   app.handleAnswer([2]); // C is out
   el('btn-next-round').click();
   assert.strictEqual(el('handoff-joker-name').textContent, 'B');
-  assert.strictEqual(el('handoff-target-name').textContent, 'A and D');
+  assert.strictEqual(plain(el('handoff-target-name').innerHTML), 'A and D');
   app.handleAnswer([]);
   el('btn-next-round').click(); // joker skips C and lands on D
   assert.strictEqual(el('handoff-joker-name').textContent, 'D');
-  assert.strictEqual(el('handoff-target-name').textContent, 'A and B');
+  assert.strictEqual(plain(el('handoff-target-name').innerHTML), 'A and B');
 });
 
 console.log(`\nResults: ${passedTests} / ${totalTests} tests passed.`);
