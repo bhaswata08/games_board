@@ -819,9 +819,9 @@ function el(id) { return document.getElementById(id); }
 test('setup: choosing 3 players shows 3 name inputs and 3 Joker pills; Start uses them', () => {
   const app = freshApp();
   app.setPlayerCount(3);
-  assert(!el('input-p3').classList.contains('hidden'));
+  assert(!el('group-p3').classList.contains('hidden'));
   assert(!el('pick-joker-p3').classList.contains('hidden'));
-  assert(el('input-p4').classList.contains('hidden'));
+  assert(el('group-p4').classList.contains('hidden'));
   assert(el('pick-joker-p4').classList.contains('hidden'));
   el('input-p1').value = 'Ann';
   el('input-p2').value = 'Ben';
@@ -848,12 +848,23 @@ test('setup: lowering count from 4 to 2 while Joker pill 4 is selected resets th
   assert.strictEqual(app.getState().players.length, 2);
 });
 
+test('setup: a typed name and pill label survive lowering and raising the count', () => {
+  const app = freshApp();
+  app.setPlayerCount(3);
+  el('input-p3').value = 'Cat';
+  el('input-p3').dispatchEvent({ type: 'input' });
+  app.setPlayerCount(2);
+  app.setPlayerCount(3);
+  assert.strictEqual(el('input-p3').value, 'Cat');
+  assert.strictEqual(el('pick-joker-p3').textContent, 'Cat');
+});
+
 test('player count buttons select the count and mark themselves selected', () => {
   const app = freshApp();
   el('player-count-4').click();
   assert(el('player-count-4').classList.contains('selected'));
   assert(!el('player-count-2').classList.contains('selected'));
-  assert(!el('input-p4').classList.contains('hidden'));
+  assert(!el('group-p4').classList.contains('hidden'));
 });
 
 test('Play Again after a 4-player game keeps the 4 names with fresh tokens and nobody out', () => {

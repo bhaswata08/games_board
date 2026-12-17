@@ -1089,19 +1089,20 @@
   let selectedStartingJoker = 0;
   let setupPlayerCount = 2;
 
-  // Show only the name inputs and Joker pills in use. A Joker pick beyond the
-  // new count falls back to player 1.
   function setClass(el, cls, on) {
     if (el) el.classList[on ? 'add' : 'remove'](cls);
   }
 
+  // Show only the name inputs and Joker pills in use. A Joker pick beyond the
+  // new count falls back to player 1.
   function setPlayerCount(n) {
     if (n !== 2 && n !== 3 && n !== 4) return;
     setupPlayerCount = n;
     if (selectedStartingJoker >= n) selectedStartingJoker = 0;
     for (let i = 0; i < MAX_PLAYERS; i++) {
       const used = i < n;
-      [setupInputs[i], setupGroups[i], setupPills[i]].forEach((el) => setClass(el, 'hidden', !used));
+      setClass(setupGroups[i], 'hidden', !used);
+      setClass(setupPills[i], 'hidden', !used);
       setClass(setupPills[i], 'selected', i === selectedStartingJoker);
     }
     Object.keys(countButtons).forEach((k) => {

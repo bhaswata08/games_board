@@ -294,6 +294,7 @@ html, body {
 }
 
 .joker-select-group,
+.player-count-group,
 .tokens-select-group {
   margin-top: 4px;
 }
@@ -1316,8 +1317,11 @@ html, body {
   flex-wrap: wrap;
 }
 
-.joker-pills.multi .pill-btn {
+.joker-pills .pill-btn {
   min-height: 44px;
+}
+
+.joker-pills.multi .pill-btn {
   min-width: 0;
   flex: 1 1 40%;
   overflow: hidden;
@@ -1363,6 +1367,7 @@ html, body {
   .input-group label { margin-bottom: 2px; font-size: 0.75rem; }
   .input-group input { padding: 8px 12px; font-size: 0.95rem; }
   .joker-select-group { margin-top: 0; }
+  .player-count-group { margin-top: 0; }
   .label-heading { font-size: 0.85rem; }
   .sublabel { font-size: 0.72rem; margin-bottom: 4px; }
   .pill-btn { padding: 7px 8px; font-size: 0.85rem; }
