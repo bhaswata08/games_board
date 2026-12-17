@@ -122,9 +122,7 @@
   const resultHeadline = document.getElementById('result-headline');
   const transferAnim = document.getElementById('transfer-anim');
   const transferFrom = document.getElementById('transfer-from');
-  const transferFromName = document.getElementById('transfer-from-name');
   const transferTo = document.getElementById('transfer-to');
-  const transferToName = document.getElementById('transfer-to-name');
   const resultDesc = document.getElementById('result-desc');
   const btnNextRound = document.getElementById('btn-next-round');
 
@@ -396,7 +394,7 @@
       dareTimerGoal.textContent = formatTimerDurationText(settings.timerDuration);
     }
     if (dareTip && !dareTimerGoal) {
-      dareTip.innerHTML = `🎯 Goal: Make <strong id="dare-target-name">${joinNames(getWatcherNames())}</strong> laugh within <strong id="dare-timer-goal">${formatTimerDurationText(settings.timerDuration)}</strong>!`;
+      dareTip.innerHTML = `🎯 Goal: Make <strong id="dare-target-name">${escapeHtml(joinNames(getWatcherNames()))}</strong> laugh within <strong id="dare-timer-goal">${formatTimerDurationText(settings.timerDuration)}</strong>!`;
     }
     if (btnStartTimer) {
       btnStartTimer.textContent = `Start ${formatTimerButton(settings.timerDuration)} ⏱️`;
@@ -755,7 +753,7 @@
       if (unit) unit.textContent = p.tokens === 1 ? 'token' : 'tokens';
       renderTokenCoins(document.getElementById('tokens-p' + k), p.tokens, maxCoins);
       setClass(card, 'is-joker', i === state.currentJoker);
-      setClass(card, 'is-out', p.outRound !== null);
+      setClass(card, 'is-out', n > 2 && p.outRound !== null);
     });
   }
 
@@ -1020,8 +1018,6 @@
       if (resultIcon) resultIcon.textContent = '😂';
       if (resultHeadline) resultHeadline.textContent = 'THEY LAUGHED!';
       if (transferAnim) transferAnim.classList.remove('hidden');
-      if (transferFromName) transferFromName.textContent = laughNames;
-      if (transferToName) transferToName.textContent = jokerName;
       setClass(transferAnim, 'multi', n > 1);
       if (transferFrom) {
         transferFrom.innerHTML = n > 1
@@ -1482,7 +1478,6 @@
     handleAnswer,
     handleNextRound,
     getActivePlayerIndices,
-    renderTokenCoins,
     renderTokenCoins,
     getWatcherIndices,
     getFinalRanking,

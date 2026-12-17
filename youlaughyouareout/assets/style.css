@@ -1423,9 +1423,14 @@ html, body {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 .score-card.is-out {
-  opacity: 0.5;
-  filter: grayscale(0.7);
+  background: rgba(255, 255, 255, 0.03);
   box-shadow: none;
+}
+.score-card.is-out .player-header,
+.score-card.is-out .token-row,
+.score-card.is-out .token-count {
+  opacity: 0.45;
+  filter: grayscale(0.7);
 }
 .score-card.is-out .out-badge { display: inline-block; }
 .score-card.is-out .joker-badge { display: none; }
@@ -1445,7 +1450,8 @@ html, body {
 }
 .scoreboard.compact.count-3 .score-card:last-child { grid-column: 1 / -1; }
 .scoreboard.compact.hidden { display: none !important; }
-.scoreboard.compact .score-card { padding: 6px 10px; }
+.scoreboard.compact .score-card { padding: 6px 8px; }
+.scoreboard.compact .player-name { font-size: 0.8rem; }
 .scoreboard.compact .player-header { min-height: 18px; margin-bottom: 0; }
 .scoreboard.compact .token-row {
   max-width: none;
@@ -1557,8 +1563,6 @@ html, body {
 .final-score-box.list .final-tokens { font-size: 1.3rem; flex-shrink: 0; }
 .final-score-box.list .final-player.loser { opacity: 0.8; }
 
-.scoreboard.compact .score-card { padding: 6px 8px; }
-.scoreboard.compact .player-name { font-size: 0.8rem; }
 
 /* Result with several rows: tighten so Next Round stays on screen at 360x780 */
 .result-card.dense { padding-top: 12px; padding-bottom: 12px; }

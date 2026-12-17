@@ -932,7 +932,7 @@ test('question screen: one watcher uses Yes/No, several watchers use toggles + C
   app.startNewGame(['A', 'B', 'C'], 0, 3);
   app.finishTimer();
   assert(!el('question-multi').classList.contains('hidden'));
-  assert(el('btn-answer-yes').classList.contains('hidden') || el('question-binary').classList.contains('hidden'));
+  assert(el('question-binary').classList.contains('hidden'));
   assert.strictEqual(toggle(1).getAttribute('aria-pressed'), 'false');
   toggle(2).click();
   assert.strictEqual(toggle(2).getAttribute('aria-pressed'), 'true');
@@ -966,6 +966,11 @@ test('scoreboard: 2 players keep the two-card layout, 3-4 are compact with OUT c
   assert(!el('scoreboard').classList.contains('compact'));
   assert(el('score-p2').classList.contains('is-joker'));
   assert.strictEqual(el('score-name-p1').textContent, 'A');
+  app.startNewGame(['A', 'B'], 0, 3);
+  app.getState().players[1].tokens = 0;
+  app.getState().players[1].outRound = 1;
+  app.switchScreen('result');
+  assert(!el('score-p2').classList.contains('is-out'));
   app.startNewGame(['A', 'B', 'C', 'D'], 0, 3);
   app.getState().players[3].tokens = 0;
   app.getState().players[3].outRound = 1;
