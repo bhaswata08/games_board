@@ -66,30 +66,51 @@
       </div>
 
       <div class="setup-card">
-        <div class="input-group">
+        <div class="joker-select-group">
+          <div class="label-heading">How many players?</div>
+          <div class="pill-selector player-count-selector" id="player-count-selector">
+            <button type="button" class="pill-btn selected" id="player-count-2" data-count="2">2</button>
+            <button type="button" class="pill-btn" id="player-count-3" data-count="3">3</button>
+            <button type="button" class="pill-btn" id="player-count-4" data-count="4">4</button>
+          </div>
+        </div>
+
+        <div class="input-group" id="group-p1">
           <label for="input-p1">Player 1 Name</label>
           <input type="text" id="input-p1" maxlength="16" value="Player 1" spellcheck="false" autocomplete="off">
         </div>
 
-        <div class="input-group">
+        <div class="input-group" id="group-p2">
           <label for="input-p2">Player 2 Name</label>
           <input type="text" id="input-p2" maxlength="16" value="Player 2" spellcheck="false" autocomplete="off">
+        </div>
+
+        <div class="input-group hidden" id="group-p3">
+          <label for="input-p3">Player 3 Name</label>
+          <input type="text" class="hidden" id="input-p3" maxlength="16" value="Player 3" spellcheck="false" autocomplete="off">
+        </div>
+
+        <div class="input-group hidden" id="group-p4">
+          <label for="input-p4">Player 4 Name</label>
+          <input type="text" class="hidden" id="input-p4" maxlength="16" value="Player 4" spellcheck="false" autocomplete="off">
         </div>
 
         <div class="joker-select-group">
           <div class="label-heading">Who starts as the Joker?</div>
           <p class="sublabel">The funniest person draws first!</p>
-          <div class="pill-selector">
+          <div class="pill-selector joker-pills" id="joker-pills">
             <button type="button" class="pill-btn selected" id="pick-joker-p1">Player 1</button>
             <button type="button" class="pill-btn" id="pick-joker-p2">Player 2</button>
+            <button type="button" class="pill-btn hidden" id="pick-joker-p3">Player 3</button>
+            <button type="button" class="pill-btn hidden" id="pick-joker-p4">Player 4</button>
           </div>
         </div>
 
         <div class="rules-summary">
           <div class="rule-item">🪙 Each player starts with <strong id="rule-token-count">3 Laugh Tokens</strong></div>
           <div class="rule-item">⏱️ The Joker gets <strong id="rule-timer-duration">30 seconds</strong> to perform a dare</div>
-          <div class="rule-item">😂 If the other player laughs, Joker <strong>steals 1 token</strong></div>
-          <div class="rule-item">🏆 First player to lose all tokens loses!</div>
+          <div class="rule-item">😂 Every watcher who laughs gives the Joker 1 token</div>
+          <div class="rule-item">🏆 Lose all your tokens and you're out. Last player standing wins!</div>
         </div>
       </div>
 

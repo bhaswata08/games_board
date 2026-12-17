@@ -69,10 +69,18 @@
   // Setup inputs & buttons
   const btnSetupBack = document.getElementById('btn-setup-back');
   const btnSetupSettings = document.getElementById('btn-setup-settings');
-  const inputP1 = document.getElementById('input-p1');
-  const inputP2 = document.getElementById('input-p2');
-  const pickJokerP1 = document.getElementById('pick-joker-p1');
-  const pickJokerP2 = document.getElementById('pick-joker-p2');
+  const MAX_PLAYERS = 4;
+  const setupInputs = [];
+  const setupGroups = [];
+  const setupPills = [];
+  const countButtons = {};
+  const jokerPillsEl = document.getElementById('joker-pills');
+  for (let i = 1; i <= MAX_PLAYERS; i++) {
+    setupInputs.push(document.getElementById(`input-p${i}`));
+    setupGroups.push(document.getElementById(`group-p${i}`));
+    setupPills.push(document.getElementById(`pick-joker-p${i}`));
+  }
+  [2, 3, 4].forEach((n) => { countButtons[n] = document.getElementById(`player-count-${n}`); });
   const ruleTokenCount = document.getElementById('rule-token-count');
   const ruleTimerDuration = document.getElementById('rule-timer-duration');
   const btnStartGame = document.getElementById('btn-start-game');
@@ -642,7 +650,7 @@
       const ps = saved.players;
       const label = ps.length === 2
         ? `${ps[0].name} ${ps[0].tokens} – ${ps[1].tokens} ${ps[1].name}`
-        : ps.map((p) => `${p.name} ${p.tokens}`).join(' · ');
+        : ps.map((p) => `${p.name} ${p.outRound === null ? p.tokens : 'out'}`).join(' · ');
       btnResumeGame.textContent = `Resume: ${label} ↩️`;
     } else {
       btnResumeGame.classList.add('hidden');
@@ -1079,37 +1087,48 @@
   // Event Listeners
   // -------------------------------------------------------------
   let selectedStartingJoker = 0;
+  let setupPlayerCount = 2;
 
-  if (pickJokerP1) {
-    pickJokerP1.addEventListener('click', () => {
-      selectedStartingJoker = 0;
-      pickJokerP1.classList.add('selected');
-      if (pickJokerP2) pickJokerP2.classList.remove('selected');
-    });
+  // Show only the name inputs and Joker pills in use. A Joker pick beyond the
+  // new count falls back to player 1.
+  function setClass(el, cls, on) {
+    if (el) el.classList[on ? 'add' : 'remove'](cls);
   }
 
-  if (pickJokerP2) {
-    pickJokerP2.addEventListener('click', () => {
-      selectedStartingJoker = 1;
-      pickJokerP2.classList.add('selected');
-      if (pickJokerP1) pickJokerP1.classList.remove('selected');
+  function setPlayerCount(n) {
+    if (n !== 2 && n !== 3 && n !== 4) return;
+    setupPlayerCount = n;
+    if (selectedStartingJoker >= n) selectedStartingJoker = 0;
+    for (let i = 0; i < MAX_PLAYERS; i++) {
+      const used = i < n;
+      [setupInputs[i], setupGroups[i], setupPills[i]].forEach((el) => setClass(el, 'hidden', !used));
+      setClass(setupPills[i], 'selected', i === selectedStartingJoker);
+    }
+    Object.keys(countButtons).forEach((k) => {
+      setClass(countButtons[k], 'selected', Number(k) === n);
     });
+    setClass(jokerPillsEl, 'multi', n > 2);
   }
 
-  // Dynamic pill labels as player types
-  if (inputP1) {
-    inputP1.addEventListener('input', () => {
-      const val = inputP1.value.trim() || 'Player 1';
-      if (pickJokerP1) pickJokerP1.textContent = val;
-    });
-  }
+  Object.keys(countButtons).forEach((k) => {
+    if (countButtons[k]) countButtons[k].addEventListener('click', () => setPlayerCount(Number(k)));
+  });
 
-  if (inputP2) {
-    inputP2.addEventListener('input', () => {
-      const val = inputP2.value.trim() || 'Player 2';
-      if (pickJokerP2) pickJokerP2.textContent = val;
+  setupPills.forEach((pill, i) => {
+    if (!pill) return;
+    pill.addEventListener('click', () => {
+      selectedStartingJoker = i;
+      setupPills.forEach((p, j) => setClass(p, 'selected', j === i));
     });
-  }
+  });
+
+  // Dynamic pill labels as players type
+  setupInputs.forEach((input, i) => {
+    if (!input) return;
+    input.addEventListener('input', () => {
+      if (setupPills[i]) setupPills[i].textContent = input.value.trim() || `Player ${i + 1}`;
+    });
+  });
 
   // Home Screen Listeners
   if (btnHomePlay) {
@@ -1139,9 +1158,8 @@
 
   if (btnStartGame) {
     btnStartGame.addEventListener('click', () => {
-      const p1 = inputP1 ? inputP1.value : 'Player 1';
-      const p2 = inputP2 ? inputP2.value : 'Player 2';
-      startNewGame([p1, p2], selectedStartingJoker, settings.startingTokens);
+      const names = setupInputs.slice(0, setupPlayerCount).map((input, i) => (input ? input.value : `Player ${i + 1}`));
+      startNewGame(names, selectedStartingJoker, settings.startingTokens);
     });
   }
 
@@ -1332,6 +1350,7 @@
     loadSettings();
     updateSettingsUI();
     updateResumeButton();
+    setPlayerCount(setupPlayerCount);
     if (modalQuit) modalQuit.classList.add('hidden');
     switchScreen('home');
   }
@@ -1346,6 +1365,7 @@
     updateSettings,
     openSettings,
     startNewGame,
+    setPlayerCount,
     showDare,
     skipDare,
     startTimer,

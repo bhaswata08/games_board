@@ -23,7 +23,7 @@ function createMockElement(id = '') {
     id,
     textContent: '',
     innerHTML: '',
-    value: id === 'input-p1' ? 'Player 1' : id === 'input-p2' ? 'Player 2' : '',
+    value: id === 'input-p1' ? 'Player 1' : id === 'input-p2' ? 'Player 2' : id === 'input-p3' ? 'Player 3' : id === 'input-p4' ? 'Player 4' : '',
     checked: true,
     disabled: false,
     min: '',
@@ -812,6 +812,86 @@ test('3-player game saved on the question screen reloads with the same Joker and
   assert.strictEqual(s.currentJoker, 2);
   assert.strictEqual(s.screen, 'question');
   assert.deepStrictEqual(app.getWatcherIndices(), [0, 1]);
+});
+
+function el(id) { return document.getElementById(id); }
+
+test('setup: choosing 3 players shows 3 name inputs and 3 Joker pills; Start uses them', () => {
+  const app = freshApp();
+  app.setPlayerCount(3);
+  assert(!el('input-p3').classList.contains('hidden'));
+  assert(!el('pick-joker-p3').classList.contains('hidden'));
+  assert(el('input-p4').classList.contains('hidden'));
+  assert(el('pick-joker-p4').classList.contains('hidden'));
+  el('input-p1').value = 'Ann';
+  el('input-p2').value = 'Ben';
+  el('input-p3').value = 'Cat';
+  el('pick-joker-p3').click();
+  el('btn-start-game').click();
+  const s = app.getState();
+  assert.deepStrictEqual(s.players.map((p) => p.name), ['Ann', 'Ben', 'Cat']);
+  assert.strictEqual(s.currentJoker, 2);
+});
+
+test('setup: lowering count from 4 to 2 while Joker pill 4 is selected resets the Joker to player 1', () => {
+  const app = freshApp();
+  app.setPlayerCount(4);
+  el('pick-joker-p4').click();
+  app.setPlayerCount(2);
+  assert(el('pick-joker-p1').classList.contains('selected'));
+  assert(!el('pick-joker-p4').classList.contains('selected'));
+  assert(el('pick-joker-p4').classList.contains('hidden'));
+  el('input-p1').value = 'A';
+  el('input-p2').value = 'B';
+  el('btn-start-game').click();
+  assert.strictEqual(app.getState().currentJoker, 0);
+  assert.strictEqual(app.getState().players.length, 2);
+});
+
+test('player count buttons select the count and mark themselves selected', () => {
+  const app = freshApp();
+  el('player-count-4').click();
+  assert(el('player-count-4').classList.contains('selected'));
+  assert(!el('player-count-2').classList.contains('selected'));
+  assert(!el('input-p4').classList.contains('hidden'));
+});
+
+test('Play Again after a 4-player game keeps the 4 names with fresh tokens and nobody out', () => {
+  const app = freshApp();
+  app.startNewGame(['A', 'B', 'C', 'D'], 0, 3);
+  const s = app.getState();
+  s.players[1].tokens = 0; s.players[1].outRound = 1;
+  s.players[2].tokens = 0; s.players[2].outRound = 2;
+  s.players[3].tokens = 0; s.players[3].outRound = 3;
+  s.round = 4;
+  el('btn-play-again').click();
+  const n = app.getState();
+  assert.strictEqual(n.players.length, 4);
+  assert.deepStrictEqual(n.players.map((p) => p.name), ['A', 'B', 'C', 'D']);
+  assert(n.players.every((p) => p.tokens === n.startingTokens && p.outRound === null));
+  assert.strictEqual(n.round, 1);
+});
+
+test('resume button lists every player with tokens and marks out players', () => {
+  let app = freshApp();
+  app.startNewGame(['A', 'B', 'C'], 0, 5);
+  app.setState({ players: [
+    { name: 'A', tokens: 3, skips: 1, outRound: null },
+    { name: 'B', tokens: 0, skips: 1, outRound: 1 },
+    { name: 'C', tokens: 5, skips: 1, outRound: null }] });
+  app.switchScreen('handoff');
+  delete require.cache[require.resolve('../assets/app.js')];
+  require('../assets/app.js');
+  assert.strictEqual(el('btn-resume-game').textContent, 'Resume: A 3 · B out · C 5 ↩️');
+  app = freshApp();
+  app.startNewGame(['Alice', 'Bob'], 0, 3);
+  app.setState({ players: [
+    { name: 'Alice', tokens: 2, skips: 1, outRound: null },
+    { name: 'Bob', tokens: 4, skips: 1, outRound: null }] });
+  app.switchScreen('handoff');
+  delete require.cache[require.resolve('../assets/app.js')];
+  require('../assets/app.js');
+  assert.strictEqual(el('btn-resume-game').textContent, 'Resume: Alice 2 – 4 Bob ↩️');
 });
 
 console.log(`\nResults: ${passedTests} / ${totalTests} tests passed.`);

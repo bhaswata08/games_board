@@ -1307,6 +1307,24 @@ html, body {
   color: var(--text-main);
 }
 
+/* Player count and Joker pills (3-4 players) */
+.player-count-selector .pill-btn {
+  min-height: 44px;
+}
+
+.joker-pills.multi {
+  flex-wrap: wrap;
+}
+
+.joker-pills.multi .pill-btn {
+  min-height: 44px;
+  min-width: 0;
+  flex: 1 1 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Skips Selector */
 .skips-selector .pill-btn {
   min-height: 44px;
